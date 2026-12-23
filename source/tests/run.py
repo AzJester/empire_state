@@ -14,9 +14,11 @@ import os
 import pathlib
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -41,20 +43,41 @@ def sim_page(code):
     return f'<!DOCTYPE html><meta charset=utf-8><body><script>{PRE}</script><script>{{let G=null;{js}\n{{{code}\n}}log("done")}}</script>'
 
 
-def chrome(page, budget=0):
+def chrome(page, limit=240):
+    """Open a page, collect what it reports, and close the browser as soon as it says it is done."""
     d = tempfile.mkdtemp(prefix='twt_')
     p = os.path.join(d, 't.html')
     open(p, 'w', encoding='utf-8').write(page)
+    b = subprocess.Popen([CHROME, '--headless=new', '--user-data-dir=' + os.path.join(d, 'p'), '--no-first-run', '--disable-extensions', *ANGLE,
+                          '--host-resolver-rules=MAP * ~NOTFOUND', '--enable-logging=stderr', '--window-size=1400,900', pathlib.Path(p).as_uri()],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding='utf-8', errors='replace', start_new_session=os.name != 'nt')
+
+    def close():                                                  # the browser and the helper processes it started
+        if os.name == 'nt':
+            subprocess.run(['taskkill', '/F', '/T', '/PID', str(b.pid)], capture_output=True)
+        else:
+            try:
+                os.killpg(b.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+
+    stop, out = threading.Timer(limit, close), []
+    stop.start()
     try:
-        r = subprocess.run([CHROME, '--headless=new', '--user-data-dir=' + os.path.join(d, 'p'), '--no-first-run', '--disable-extensions',
-                            *ANGLE, '--host-resolver-rules=MAP * ~NOTFOUND', '--enable-logging=stderr', '--window-size=1400,900', f'--virtual-time-budget={budget or 3000}',
-                            '--screenshot=' + os.path.join(d, 's.png'), pathlib.Path(p).as_uri()],
-                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=170)
-        return re.findall(r'CONSOLE[^"]*"T\| (.*?)", source', r.stderr)
-    except subprocess.TimeoutExpired:
-        return ['FAIL timed out']
+        for line in b.stderr:
+            m = re.search(r'CONSOLE[^"]*"T\| (.*?)", source', line)
+            if m:
+                out.append(m[1])
+                if m[1] == 'done':
+                    break
+        else:
+            out.append(f'FAIL the browser stopped or was closed after {limit} seconds')
     finally:
+        stop.cancel()
+        close()
+        b.wait()
         shutil.rmtree(d, ignore_errors=True)
+    return out
 
 
 def run(name):
@@ -64,7 +87,7 @@ def run(name):
     else:
         html = open(os.environ.get('TWIN_PAGE', os.path.join(os.path.dirname(SRC), 'Empire_State_Digital_Twin.html')), encoding='utf-8').read()
         out = chrome(html.replace('<head>', f'<head><script>{PRE}{"" if DRAW else NODRAW}</script>', 1)
-                     + f'<script>setTimeout(async()=>{{try{{await self.twin.ready;{code}\n}}catch(e){{ok(false,e.stack)}}log("done")}},2500)</script>', int((re.search(r'budget (\d+)', code) or [0, 20000])[1]))
+                     + f'<script>setTimeout(async()=>{{try{{await self.twin.ready;{code}\n}}catch(e){{ok(false,e.stack)}}log("done")}},2500)</script>')
     if 'done' not in out:
         out.append('FAIL did not finish')
     return name, [l for l in out if l != 'done']
