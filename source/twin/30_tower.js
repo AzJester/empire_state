@@ -1,3 +1,4 @@
+  await say('Raising the tower',.13);
   /* ----- the building, tier by tier ----- */
   const B={stone:[],inner:[],steel:[],elev:[],core:[],vol:[],glass:[]},tiers=[],winList=[];let lost=0;
   const NW={S:1,P:2,T:3};

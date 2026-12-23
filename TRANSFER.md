@@ -10,7 +10,7 @@
 
 ## Things to know
 
-- The page is about 13 MB. Publish it from the file. Do not paste it into a chat.
+- The claude.ai page is about 15 MB. `docs/` is the version for GitHub Pages and other hosts; see README.md. Publish it from the file. Do not paste it into a chat.
 - On claude.ai, the blueprint save buttons work only for people signed in to the account or organization that owns the page. Everyone else sees the drawing and can right-click it to save the image.
-- Live weather works only in `Empire_State_Digital_Twin.html`.
+- Live weather, the aerial photo and Street View inside the page work only in `docs/` and `Empire_State_Digital_Twin.html`.
 - To change the twin, edit the files in `source/twin/`, then run `python source/build_twin.py web_version`. Test with `python source/tests/run.py` (needs Python and Google Chrome).

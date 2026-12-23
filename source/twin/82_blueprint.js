@@ -123,5 +123,5 @@ const BP=(()=>{
   $('bpv').onclick=()=>$('bpw').classList.toggle('full');
   $('bpi').onclick=()=>out(async()=>{if(shown?.f!=cur)await show(cur);await save(shown.b,`Empire_State_blueprint_${file(cur)}.jpg`)});
   $('bpp').onclick=()=>out(async()=>{const l=[...picked].sort((a,b)=>a-b),bs=[];for(const f of l){say(`Drawing sheet ${bs.length+1} of ${l.length}.`);await rest();bs.push(await jpg(draw(f,$('bpa').checked)))}await save(pdf(bs),`Empire_State_blueprints_${l.length==1?file(l[0]):l.length+'_sheets'}.pdf`)});
-  return{draw,pdf,jpg,open,close,picked}})();
+  return{draw,pdf,jpg,open,close,picked,save}})();
 self.twin.bp=BP;

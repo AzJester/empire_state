@@ -1,3 +1,8 @@
+  await say('Finding a place to stand',.91);
+  /* ----- aerial photo: fetched after the first picture is up; the larger one only for High detail on a computer ----- */
+  $('l-photo').closest('label').hidden=!AER.near;let aerOk=0,aerK=-1;function aerial(){const k=q==2&&!small&&AER.near&&AER.near[1]?1:0;if(!AER.near||k<=aerK)return;aerK=k;const l=['near','mid','far'].map(n=>new Promise((r,x)=>{const i=new Image();i.onload=()=>r(i);i.onerror=x;i.src=AER[n][k]||AER[n][0]}));
+    Promise.all(l).then(a=>{if(k<aerK)return;a.forEach((i,j)=>{const t=new T.Texture(i),u=U['p'+j],old=u.value;t.anisotropy=8;t.needsUpdate=true;u.value=t;if(old!=blank)old.dispose()});aerOk=1;apply()},()=>{aerK=-1;console.warn('The aerial photo did not download')})}
+
   /* ----- selection ----- */
   let ring=null;
   function mark(){if(ring){sc.remove(ring);ring.geometry.dispose();ring=null}const f=S.sel&&S.sel.f;if(!f||f>85||S.open||walking)return;const t=tierOf(f);ring=new T.Mesh(prism(t.poly),m.sel);ring.scale.set(1.012,Z(f+1)-Z(f),1.02);ring.position.y=Z(f)+shift(Z(f)+1);sc.add(ring)}
@@ -6,7 +11,7 @@
     cutF.constant=cut?Z(f)+8.7:1e5;cutS.constant=S.sect&&!walking?98.75-S.sect:1e5;const peek=cut||walking||S.sect>0;
     B.stone.forEach(o=>o.visible=st);B.ghost.forEach(o=>o.visible=x&&!st);B.inner.forEach(o=>o.visible=st&&!(walking&&f==1));B.vol.forEach(o=>o.visible=v&&!st);
     B.steel.forEach(o=>o.visible=!!S.on.steel&&(x||S.sect>0&&!walking||S.expl>0)&&!(v&&!st)&&!walking&&!cut);B.elev.forEach(o=>o.visible=!!S.on.elev&&x&&!st);B.core.forEach(o=>o.visible=!!S.on.core&&x&&!st);
-    lifts.visible=!!S.on.elev&&(x||S.sect>0||S.expl>0)&&!walking&&!cut;mg.visible=!cut&&!S.sect||f==86&&!S.sect;ant.visible=!!S.on.ant;city.visible=!!S.on.city&&(st&&!S.sect&&!cut||walking);
+    lifts.visible=!!S.on.elev&&(x||S.sect>0||S.expl>0)&&!walking&&!cut;mg.visible=!cut&&!S.sect||f==86&&!S.sect;ant.visible=!!S.on.ant;U.ph.value=S.on.photo&&aerOk?1:0;if(rows)rows.visible=!U.ph.value;city.visible=!!S.on.city&&(st&&!S.sect&&!cut||walking);
     U.alpha.value=walking?.07:peek?.22:1;m.glass.transparent=!!peek;m.glass.needsUpdate=true;
     const thin=x&&!st;m.steel.transparent=thin;m.steel.opacity=thin?.2:1;m.steel.depthWrite=!thin;m.steel.color.copy(C3(walking?'#ddd6ca':'#a04a35'));m.steel.metalness=walking?0:.3;m.steel.needsUpdate=true;m.car.transparent=thin;m.car.needsUpdate=true;
     tiers.forEach((g,i)=>g.position.y=i*S.expl*1.1);mg.position.y=8*S.expl*1.1;
@@ -32,9 +37,15 @@
   function zoomBy(z){if(walking){W.fov=clamp(W.fov*Math.exp(-z),14,80);return}const near=S.open?110:330;fly=null;if(z>0){const d=Math.max(Math.min(C.d,near),C.d*Math.exp(-z)),r=z-Math.log(C.d/d);C.d=d;if(r>1e-6)C.fov=clamp(C.fov*Math.exp(-r),2.5,F0)}else{const v=Math.min(F0,C.fov*Math.exp(-z)),r=-z-Math.log(v/C.fov);C.fov=v;if(r>1e-6)C.d=Math.min(14000,C.d*Math.exp(r))}}
   function place(){
     if(walking){cam.fov=W.fov;cam.near=.4;cam.position.set(W.x,Z(W.f)+5.6,-W.y);cam.lookAt(W.x+Math.cos(W.a)*Math.cos(W.e),Z(W.f)+5.6+Math.sin(W.e),-W.y-Math.sin(W.a)*Math.cos(W.e));sc.fog.near=0;sc.fog.far=WX[S.wx].vis}
-    else{const c=Math.cos(C.e);cam.fov=C.fov;cam.near=clamp(C.d*.02,1,40);const px=C.x+C.d*c*Math.cos(C.a),pz=C.z-C.d*c*Math.sin(C.a),py=Math.max(5,C.y+C.d*Math.sin(C.e));let h=0;if(city.visible)for(const [u,w] of[[0,0],[18,0],[-18,0],[0,18],[0,-18]]){const z=roofAt(px+u,-pz+w);if(z+14>py)h=Math.max(h,z+14-py)}lift+=(h-lift)*(still||!first&&!fly&&lift==0&&h>200?1:.14);if(h==0&&lift<.05)lift=0;cam.position.set(px,py+lift,pz);cam.lookAt(C.x,C.y,C.z);sc.fog.near=C.d*.8;sc.fog.far=WX[S.wx].vis;if(U.dark.value){sc.fog.near=C.d+500;sc.fog.far=2500}}
+    else{const c=Math.cos(C.e);cam.fov=C.fov;cam.near=clamp(C.d*.02,1,40);const px=C.x+C.d*c*Math.cos(C.a),pz=C.z-C.d*c*Math.sin(C.a),py=Math.max(5,C.y+C.d*Math.sin(C.e));let h=0;const m_=py<60?2:18;if(city.visible)for(const [u,w] of[[0,0],[m_,0],[-m_,0],[0,m_],[0,-m_]]){const z=roofAt(px+u,-pz+w);if(z&&z+14>py)h=Math.max(h,z+14-py)}lift+=(h-lift)*(still||!first&&!fly&&lift==0&&h>200?1:.14);if(h==0&&lift<.05)lift=0;cam.position.set(px,py+lift,pz);cam.lookAt(C.x,C.y,C.z);sc.fog.near=C.d*.8;sc.fog.far=WX[S.wx].vis;if(U.dark.value){sc.fog.near=C.d+500;sc.fog.far=2500}}
     
     cam.updateProjectionMatrix();sky.position.copy(cam.position)}
+  /* a fixed eye that matches a photograph: x, y, z in feet, compass heading, pitch, roll and height of view in degrees.
+     rise is how far the lens was shifted to keep upright lines upright, in half picture heights */
+  let fixed=null;const fix=p=>{fixed=p;fly=null;if(p){lift=0;C.fov=32}};
+  function placeFixed(){const p=fixed,h=p.head*PI/180-EARTH.turn,e=p.pitch*PI/180;cam.fov=p.fov;cam.near=walking?.4:p.near||2;cam.position.set(p.x,p.z,-p.y);cam.lookAt(p.x+Math.sin(h)*Math.cos(e),p.z+Math.sin(e),-p.y-Math.cos(h)*Math.cos(e));if(p.roll)cam.rotateZ(p.roll*PI/180);sc.fog.near=walking?0:2500;sc.fog.far=WX[S.wx].vis;cam.updateProjectionMatrix();if(p.rise){cam.projectionMatrix.elements[9]+=p.rise;cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert()}sky.position.copy(cam.position)}
+  /* where the eye is and what it faces, in model feet; for the Street View and Google Earth links */
+  const pose=()=>{const w=walking,a=w?W.a:C.a+PI;return{walking:w,f:w?W.f:null,x:cam.position.x,y:-cam.position.z,z:cam.position.y,dx:Math.cos(a),dy:Math.sin(a),pitch:(w?W.e:-C.e)*180/PI,fov:cam.fov,wide:2*Math.atan(half()*cam.aspect)*180/PI,tx:C.x,ty:-C.z,tz:C.y,d:C.d}};
   /* lowest camera angle, from the current side, with a clear line over the city to height z */
   const clearE=(z,d)=>{for(let e=.16;e<1.2;e+=.06){let ok=1;for(let k=.04;k<=1&&ok;k+=.02){const h=k*d*Math.cos(e),x=h*Math.cos(C.a),y=h*Math.sin(C.a);if((Math.abs(x)>225||Math.abs(y)>110)&&roofAt(x,y)+15>z+k*d*Math.sin(e))ok=0}if(ok)return e}return 1.2};
   function focus(){const s=S.sel;if(!s)return to(VW.Corner());if(s.c!=null){const c=CARS[s.c];return to({x:c.x,z:-c.y,y:c.z,d:900,e:.15})}
@@ -73,10 +84,10 @@
     if(lifts.visible)moveCars();if(city.visible&&S.speed&&!still)moveAutos(dt);beacon.visible=U.night.value>.3&&(still||performance.now()%1600<800);
     U.t.value+=dt;light();if(street()!=aimed&&!walking)aim();const mv=street()&&q>0&&city.visible&&!walking;if(autos[0].castShadow!=mv){for(const o of[...autos,folkO])o.castShadow=mv;R.shadowMap.needsUpdate=true}if(mv&&S.speed&&++sf%[9,5,2][q]==0)R.shadowMap.needsUpdate=true;
     const cf=S.open&&!walking&&S.sel&&S.sel.f&&!S.expl;if(cf){m.walk.color.set(0x4d4a46);m.ground.color.set(0x57585a);m.slab.color.set(0x77726a);if(sun.intensity!=sunL)sunB=sun.intensity;sun.intensity=sunL=sunB*.62}else if(sunL!=null){if(sun.intensity==sunL)sun.intensity=sunB;sunL=null;light(true)}
-    place();pp_lod();inTone();if(walking){const o=W.f==86,n=U.night.value;IU.uHm.value=o?1:.1;hemi.intensity=.16*(1-n)+.03;hemi.color.copy(U.top.value).lerp(new T.Color(1,1,1),.45);hemi.groundColor.set(0x8a8278);m.stone.envMapIntensity=.8;mP.envMapIntensity=o?.9:.04;mI.envMapIntensity=o?.8:0;floorMirror()}else IU.uHm.value=1;rainM.uniforms.c.value.copy(cam.position);R.info.reset();
+    place();if(fixed)placeFixed();pp_lod();inTone();if(walking){const o=W.f==86,n=U.night.value;IU.uHm.value=o?1:.1;hemi.intensity=.16*(1-n)+.03;hemi.color.copy(U.top.value).lerp(new T.Color(1,1,1),.45);hemi.groundColor.set(0x8a8278);m.stone.envMapIntensity=.8;mP.envMapIntensity=o?.9:.04;mI.envMapIntensity=o?.8:0;floorMirror()}else IU.uHm.value=1;rainM.uniforms.c.value.copy(cam.position);R.info.reset();
     /* the tower above cannot be seen from the lobby */
     if(walking&&W.f==1&&!R.shadowMap.needsUpdate)hidden([...tiers.filter((g,i)=>D.tiers[i]!=tierOf(1)),mg],()=>draw(dt));else draw(dt);pace(dt)}
   moveCars();moveAutos(0);
-  return{zoom:z=>{zq+=z},hold:v=>{zh=v},lens:()=>walking?W.fov:C.fov,apply,paint,light,frame,focus,walk,leave,view:goView,room:()=>room,roofAt,views:Object.keys(VW),setQ:()=>{q=S.q=='auto'?q:+S.q;size()},quality:()=>q,gpu,buildings:nB,traffic:()=>veh.map(c=>({x:c.p[0],y:c.p[1],v:c.v,seg:c.s.i*8+c.ln,t:c.t,len:LEN[c.k],w:c.s.w,name:c.s.name})),keys,cam:C,walker:W,info:()=>R.info.render}
+  return{zoom:z=>{zq+=z},hold:v=>{zh=v},lens:()=>walking?W.fov:C.fov,apply,paint,light,frame,focus,walk,leave,view:goView,room:()=>room,roofAt,views:Object.keys(VW),setQ:()=>{q=S.q=='auto'?q:+S.q;size();aerial()},quality:()=>q,aerial,aerialReady:()=>aerOk,fix,fixed:()=>fixed,pose,gpu,buildings:nB,traffic:()=>veh.map(c=>({x:c.p[0],y:c.p[1],v:c.v,seg:c.s.i*8+c.ln,t:c.t,len:LEN[c.k],w:c.s.w,name:c.s.name})),keys,cam:C,walker:W,info:()=>R.info.render}
 }
 

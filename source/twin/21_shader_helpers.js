@@ -20,3 +20,9 @@ vec3 room(vec2 p,vec3 r,vec3 dim,float sd,float lit,float shop){
 /* cheap sky and skyline for panes that do not get a rendered reflection */
 vec3 skyish(vec3 r){float y=max(r.y,0.),s=.02+.16*pow(h1(vec2(floor(atan(r.z,r.x)*22.),3.)),2.);vec3 c=mix(uHor,uTop,pow(y,.6));c=mix(c,uHor*1.05,smoothstep(.45,.7,fb(r.xz/(y+.25)*1.6))*.5*(1.-uN));float az=atan(r.z,r.x),el=r.y;float t=h1(vec2(floor(az*17.),floor(el*9.+h1(vec2(floor(az*17.),1.))*4.)));vec3 lo=uHor*(.10+.16*t)+uDay*vec3(1.,.86,.68)*.24*step(.62,t)*fract(t*7.7)*clamp(uSd.y*3.,0.,1.);float w_=.012+.19*(1.-uN);return mix(lo*(1.-uN)+uN*vec3(.03,.021,.012)*(.4+2.*step(.8,t)),c,smoothstep(s,s+w_,r.y));}
 `;
+  /* New York State's 2018 aerial photo, three squares around the tower. s is (x,-y) in feet; rgb comes back as the surface's own color (a
+     sunlit photo is about twice as bright as that),
+     a as how much of it to use: none across the Hudson, where the photo stops, and none past its edge */
+  const PHOTO=`uniform sampler2D tP0,tP1,tP2;uniform float uPh;
+vec4 photo(vec2 s){vec2 q=vec2(s.x,-s.y);float m=max(abs(s.x),abs(s.y));vec3 c=mix(mix(texture2D(tP0,q/2000.+.5).rgb,texture2D(tP1,q/8000.+.5).rgb,smoothstep(880.,990.,m)),texture2D(tP2,q/32000.+.5).rgb,smoothstep(3500.,3950.,m));c=pow(c,vec3(2.2));float l=dot(c,vec3(.3,.6,.1));c=max(mix(vec3(l),c,1.06),0.)*.43;return vec4(max(c,vec3(.022)),uPh*(1.-smoothstep(14000.,15900.,m))*smoothstep(-12500.,-11500.,s.x));}
+`,phU={tP0:U.p0,tP1:U.p1,tP2:U.p2,uPh:U.ph};

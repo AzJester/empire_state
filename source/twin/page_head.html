@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Empire State Building digital twin</title>
-<meta name="claude:search" content="Interactive 3D digital twin of the Empire State Building. Orbit a detailed limestone and glass model by day or night, open or walk any floor, see the steel frame and moving elevators, color floors by temperature, people, power or air, and save 1930s style blueprints of any floor. Building readings are simulated until a CSV is loaded. Also: building simulator, BIM viewer, smart building dashboard, elevator simulation.">
+<meta name="claude:search" content="Interactive 3D digital twin of the Empire State Building. Orbit a detailed limestone and glass model by day or night, open or walk any floor, see the steel frame and moving elevators, color floors by temperature, people, power or air, and save 1930s style blueprints of any floor. Look at real Street View and photographs of the same spots. Building readings are simulated until a CSV is loaded. Also: building simulator, BIM viewer, smart building dashboard, elevator simulation.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%238a1c2a' d='M15.4 1h1.2v6h1.4v4h2v5h2v7h3v8H7v-8h3v-7h2v-5h2V7h1.4z'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#dddbd6,#232120);--card:light-dark(#efeeeb,#302d2b);--ink:light-dark(#1f1b19,#f1eeea);--soft:light-dark(#57504b,#bdb5ad);--line:light-dark(#b9b4ac,#57504a);--red:light-dark(#8a1c2a,#f08b8f);--on:light-dark(#fff,#2a0c10)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
+html,body{height:100%}@supports(height:100dvh){html,body{height:100dvh}}
 body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 Jost,Futura,"Century Gothic",sans-serif;overflow:hidden}
 main{display:grid;grid-template:minmax(0,1fr) auto/42px minmax(0,1fr) 232px;height:100%}
 main.wide{grid-template-columns:0 minmax(0,1fr) 0}main.wide #stack,main.wide aside{display:none}
@@ -24,13 +25,13 @@ p{margin:4px 0}.s{color:var(--soft);font-size:12px;line-height:1.35}
 button,select,input[type=number],input[type=date],.file,.btn{font:inherit;line-height:1.2;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:3px;min-height:25px;padding:2px 7px}
 select{padding:2px 3px}
 .btn{display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}button,.file{cursor:pointer}button:hover,.file:hover,.btn:hover{border-color:var(--ink)}button:disabled{opacity:.55;cursor:default}
-button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--on)}
+button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--on)}button[aria-pressed=true] .s{color:inherit}
 :focus-visible,.file:focus-within{outline:2px solid var(--red);outline-offset:1px}
 [hidden]{display:none!important}
 .row{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 .over{position:absolute;left:7px;right:7px;pointer-events:none}.over>*{pointer-events:auto}
-#modes{top:7px;right:350px}#views{bottom:7px}
-#tools{position:absolute;top:7px;right:7px;display:flex;gap:4px}#tools svg{display:block;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2}
+#top{top:7px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:flex-start}#top>*{pointer-events:none}#top>*>*{pointer-events:auto}#views{bottom:7px}
+#tools{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;margin-left:auto}#tools svg{display:block;width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2}
 #hud{position:absolute;left:7px;bottom:7px;background:var(--bg);padding:4px 8px;border-radius:3px;display:none}
 #tag{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:2px 7px;border-radius:3px;font-size:12.5px;display:none;white-space:nowrap}
 input[type=range]{width:100%;height:20px;margin:0;accent-color:var(--red)}
@@ -41,6 +42,7 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:1px 8px;margin:5px 0}dt{color
 .big{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;margin:7px 0}.big b{display:block;font-size:19px;line-height:1.1;font-weight:500;font-variant-numeric:tabular-nums}.big span{display:block;font-size:12px;line-height:1.25;color:var(--soft)}
 .al{display:block;width:100%;text-align:left;margin-top:3px}
 .lay{display:grid;grid-template-columns:1fr 1fr;gap:0 6px}.lay label{display:flex;gap:5px;align-items:center;min-height:24px;line-height:1.15}
+#shut{display:none;float:right}
 .lab{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:4px}
 #plan{width:100%;display:block;background:var(--card);margin-top:5px;border-radius:3px}
 .file input{position:absolute;opacity:0;width:1px;height:1px}.file{display:inline-flex;align-items:center}
@@ -55,22 +57,37 @@ details{margin-top:6px;border-top:1px solid var(--line);padding-top:5px}summary{
 #bps{display:flex;flex-direction:column;gap:5px;padding:9px 10px;min-height:0}#bpl{flex:1;min-height:60px;overflow-y:auto;scrollbar-width:thin}
 #bpl div{display:flex;align-items:center;gap:6px;padding-left:4px;border-radius:3px}#bpl button{flex:1;text-align:left;border-color:transparent;background:none}#bpl .on{background:var(--card)}#bpl .on button{font-weight:600}
 #bps>button{width:100%}#bpp{background:var(--red);border-color:var(--red);color:var(--on)}
+#load{position:absolute;inset:0;z-index:4;display:grid;place-content:center;justify-items:center;gap:7px;text-align:center;padding:16px;background:var(--bg)}#load b{font-size:17px;font-weight:600}#load i{display:block;width:min(260px,70vw);height:4px;border-radius:2px;background:var(--line);overflow:hidden}#load i::after{content:"";display:block;height:100%;width:calc(var(--k,0)*100%);background:var(--red);transition:width .2s}#load p{margin:0;max-width:44ch}
+.full{position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column}.bar{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:7px}.bar h2{margin-right:4px}.bar .end{margin-left:auto;display:flex;flex-wrap:wrap;gap:4px}
+#svf{flex:1;min-height:0;border:0;width:100%;background:#111}
+#phg{flex:1;min-height:0;display:grid;grid-template-columns:188px minmax(0,1fr)}#phl{overflow-y:auto;scrollbar-width:thin;padding:0 7px 7px;display:flex;flex-direction:column;gap:4px}
+#phl button{display:grid;grid-template-columns:52px 1fr;gap:7px;align-items:center;text-align:left;padding:3px;line-height:1.2;font-size:12px}#phl img{width:52px;height:46px;object-fit:cover;border-radius:2px;display:block}
+#phw{display:flex;flex-direction:column;min-height:0;padding:0 9px 9px 2px}#phi{flex:1;min-height:0;display:grid;place-items:center;background:#111;border-radius:3px;overflow:hidden}#phi img{max-width:100%;max-height:100%;min-height:0;object-fit:contain;display:block}#phc{padding-top:5px}
+#cmp{position:absolute;inset:0;z-index:3;touch-action:none}#cmi{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}#cmb{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);width:min(560px,calc(100% - 18px));background:var(--bg);border-radius:3px;padding:6px 10px 8px}#cmb .lab{margin:0}
 #bpw{overflow:auto;display:grid;background:#0d2342;min-height:0}#bpv{margin:auto;max-width:100%;max-height:100%;cursor:zoom-in}#bpw.full #bpv{max-width:none;max-height:none;cursor:zoom-out}
-@media(max-width:760px){#time{flex-wrap:wrap}#tl{flex-basis:100%}#modes{right:7px;top:38px}main{grid-template-columns:0 minmax(0,1fr) 200px}#stack{display:none}#bp{grid-template-columns:140px minmax(0,1fr)}}
+@media(max-width:760px){#time{flex-wrap:wrap}#tl{flex-basis:100%}main,main.wide{grid-template-columns:0 minmax(0,1fr) 0}#stack{display:none}#bp{grid-template-columns:140px minmax(0,1fr)}
+#top{gap:4px}#top>*{display:contents}#top>#modes[style*=none]{display:none}#tools>*{order:-1}#tools #pan{order:-2}#pan svg{display:none!important}#pan::after{content:"Menu"}#time{gap:4px}#time>*{padding-inline:4px}#clock{flex-basis:58px!important;font-size:14px!important}button,select,input[type=number],input[type=date],.file,.btn{min-height:32px}#views{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#views button{flex:none}
+main aside,main.wide aside{display:block;position:fixed;z-index:6;right:0;top:0;bottom:0;width:min(300px,86vw);background:var(--bg);border-left:1px solid var(--line);transform:translateX(102%);visibility:hidden;transition:transform .2s,visibility .2s;overscroll-behavior:contain}main aside.open{transform:none;visibility:visible}#shut{display:block}
+#phg{display:flex;flex-direction:column}#phl{flex-direction:row;overflow:auto hidden;padding-bottom:4px;flex:none}#phl button{display:block;flex:none;width:92px;font-size:11px;align-self:stretch}#phl img{width:100%;height:56px;margin-bottom:3px}#phw{flex:1;padding:0 7px 7px}}
+@media(prefers-reduced-motion:reduce){aside,#load i::after{transition:none!important}}
 </style></head><body>
 <main>
 <div id="stack"><span id="smax"></span><canvas id="sc" role="img" aria-label="Floors 1 to 85 colored by the chosen reading. Use the Go to floor box to pick one by keyboard."></canvas><span id="smin"></span></div>
 <div id="stage"><canvas id="cv" role="img" aria-label="3D model of the Empire State Building"></canvas>
-<div class="over row" id="modes"></div><div id="tools"><a class="btn" id="sv" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=40.74810,-73.98484&amp;heading=299&amp;pitch=35&amp;fov=90" title="Open Google Street View at the Fifth Avenue entrance in a new tab">Street View</a><a class="btn" id="ge" target="_blank" rel="noopener noreferrer" href="https://earth.google.com/web/@40.74844,-73.98566,150a,900d,35y,299h,65t,0r" title="Open the building in Google Earth in a new tab">Google Earth</a><button id="bpo">Blueprints</button><button id="zo" aria-label="Zoom out" title="Zoom out. Hold to keep going"><svg viewBox="0 0 14 14"><path d="M2 7h10"/></svg></button><button id="zi" aria-label="Zoom in" title="Zoom in. Hold to keep going"><svg viewBox="0 0 14 14"><path d="M2 7h10M7 2v10"/></svg></button><button id="pan" aria-pressed="false" aria-label="Hide side panels" title="Hide side panels"><svg viewBox="0 0 14 14"><path d="M5 1H1v4M9 1h4v4M5 13H1V9M9 13h4V9"/></svg></button></div><div id="tag"></div>
+<div class="over" id="top"><div class="row" id="modes"></div><div id="tools"><a class="btn" id="sv" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=40.74810,-73.98484&amp;heading=299&amp;pitch=35&amp;fov=90" title="See the real street from about where you are looking">Street View</a><button id="pho" title="Photographs of the building, 1931 to 2018">Photos</button><a class="btn" id="ge" target="_blank" rel="noopener noreferrer" href="https://earth.google.com/web/@40.74844,-73.98566,150a,900d,35y,299h,65t,0r" title="Open this view in Google Earth in a new tab">Google Earth</a><button id="bpo">Blueprints</button><button id="zo" aria-label="Zoom out" title="Zoom out. Hold to keep going"><svg viewBox="0 0 14 14"><path d="M2 7h10"/></svg></button><button id="zi" aria-label="Zoom in" title="Zoom in. Hold to keep going"><svg viewBox="0 0 14 14"><path d="M2 7h10M7 2v10"/></svg></button><button id="pan" aria-pressed="false" aria-label="Hide side panels" title="Hide side panels"><svg viewBox="0 0 14 14"><path d="M5 1H1v4M9 1h4v4M5 13H1V9M9 13h4V9"/></svg></button></div></div><div id="tag"></div>
 <div id="hud"><span id="hudt"></span> <button id="leave">Leave floor</button></div>
 <div class="over row" id="views"></div>
+<div id="cmp" hidden><img id="cmi" alt=""><div id="cmb"><label class="lab" for="cmr"><span>Model</span><b id="cmt" style="font-weight:600"></b><span>Photo</span></label><input type="range" id="cmr" min="0" max="100" value="100" aria-label="Fade between the model and the photograph"><div class="row"><span class="s" id="cmn" style="flex:1"></span><button id="cmx">Back to photos</button></div></div></div>
+<div id="svp" class="full" role="dialog" aria-label="Google Street View" hidden><div class="bar"><h2>Street View</h2><div class="row" id="svl"></div><div class="end"><a class="btn" id="svo" target="_blank" rel="noopener noreferrer" href="#">Open in Google Maps</a><button id="svx">Close</button></div></div><p class="s" id="svm" role="status" style="margin:0;padding:0 8px 6px"></p><iframe id="svf" title="Google Street View" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+<div id="php" class="full" role="dialog" aria-label="Photographs" hidden><div class="bar"><h2>Photographs</h2><div class="end"><button id="phx">Close</button></div></div><div id="phg"><div id="phl"></div><div id="phw"><div id="phi"><img id="phv" alt=""></div><div id="phc"></div></div></div></div>
+<div id="load" role="status"><b>Empire State Building</b><i></i><p class="s" id="loadm">Starting</p></div>
 <div id="bp" role="dialog" aria-label="Blueprints" hidden><div id="bps"><h2>1930s blueprints</h2><p class="s">Click a floor to see it. Tick the ones to save.</p><div id="bpl"></div>
 <label class="lab" for="bpn"><span>Add floor</span><input type="number" id="bpn" min="1" max="86" style="width:58px"></label><label class="lab" for="bpa" style="justify-content:start"><input type="checkbox" id="bpa" checked>Aged paper</label>
 <button id="bpp"></button><button id="bpi">Save this sheet as image</button><p class="s" id="bph" hidden>To save this sheet, right-click the drawing and choose Save image as.</p><p class="s" id="bpm" role="status"></p><button id="bpx">Close</button></div><div id="bpw"><img id="bpv" alt=""></div></div></div>
-<div id="time"><b id="clock" style="font-weight:600;font-size:15px;flex:0 0 66px"></b><input type="date" id="date" aria-label="Date"><button id="now" style="flex:none">New York now</button><select id="speed" aria-label="Clock speed"><option value="0">Paused</option><option value="1">1×</option><option value="10" selected>10×</option><option value="60">60×</option><option value="600">600×</option></select>
+<div id="time"><b id="clock" style="font-weight:600;font-size:15px;flex:0 0 66px;white-space:nowrap"></b><input type="date" id="date" aria-label="Date"><button id="now" style="flex:none">New York now</button><select id="speed" aria-label="Clock speed"><option value="0">Paused</option><option value="1">1×</option><option value="10" selected>10×</option><option value="60">60×</option><option value="600">600×</option></select>
 <div id="tl"><svg id="tls" preserveAspectRatio="none" viewBox="0 0 1440 46" aria-hidden="true"></svg><input type="range" id="tod" min="0" max="1439" aria-label="Time of day"></div></div>
 <aside>
-<h1>Empire State Building</h1><p class="s" id="src"></p>
+<button id="shut">Close</button><h1>Empire State Building</h1><p class="s" id="src"></p>
 <div class="row"><label for="goto">Floor</label><input type="number" id="goto" min="1" max="86" style="width:52px"><button id="home">Whole building</button></div>
 <div id="info" style="margin-top:6px"></div>
 <details id="chk"><summary>Checked against the real building</summary>
@@ -80,14 +97,16 @@ details{margin-top:6px;border-top:1px solid var(--line);padding-top:5px}summary{
 <details><summary>Take it apart</summary>
 <label class="lab" for="sect"><span>Slice from 34th Street</span><output id="osect"></output></label><input type="range" id="sect" min="0" max="195" value="0">
 <label class="lab" for="expl"><span>Separate the tiers</span><output id="oexpl"></output></label><input type="range" id="expl" min="0" max="100" value="0">
-<div class="lay" id="layers" style="margin-top:5px"></div><p class="s">The city steps aside in X-ray, Readings and slices.</p>
+<div class="lay" id="layers" style="margin-top:5px"></div><p class="s">The city steps aside in X-ray, Readings and slices. The aerial photo colors roofs and, from a distance, streets.</p>
 </details><details><summary>Weather and lights</summary><p class="s" id="sun"></p><label class="lab" for="lights"><span>Night lights</span><select id="lights"></select></label>
 <label class="lab" for="wx"><span>Weather</span><select id="wx"></select></label>
 <div class="row" id="liver" style="margin-top:5px"><button id="live">Get live weather</button></div><p class="s" id="livem" role="status">Asks the National Weather Service for the latest Central Park reading and sets the clock to New York now. Needs internet.</p>
 <label class="lab" for="ql"><span>Image detail</span><select id="ql"></select></label>
 </details><details><summary>Connect real readings</summary>
-<p class="s">Load a CSV and those floors switch from simulated to measured values. Columns: <code>floor,temp_f,co2_ppm,power_kw,people</code>. Leave a cell blank to keep it simulated.</p>
-<div class="row"><label class="file">Load CSV<input type="file" id="csv" accept=".csv,text/csv"></label><button id="clr">Clear</button></div><p class="s" id="csvm" role="status"></p>
+<p class="s">Load a CSV and those floors run on measured values: people set the lights and equipment, temperature sets the heating or cooling, and power sets the meter. Columns: <code>time,floor,temp_f,co2_ppm,power_kw,people</code>. Leave a cell blank to keep it simulated.</p>
+<p class="s">Times are New York time, like <code>2026-12-23 14:15</code>. Without a time column, readings count from the clock's time when you load them.</p>
+<div class="row"><label class="file">Load CSV<input type="file" id="csv" accept=".csv,text/csv"></label><button id="clr">Clear</button><button id="csvs" title="Save all 85 floors as they stand now, in the same format">Save CSV</button></div>
+<label class="lab" for="keep"><span>A reading lasts</span><select id="keep"><option value="15">15 minutes</option><option value="60">1 hour</option><option value="1440" selected>1 day</option><option value="0">until replaced</option></select></label><p class="s" id="csvm" role="status"></p>
 </details><details><summary>What is real here</summary>
 <p class="s">Measured from the 1930-31 published plans: outlines, columns, core walls, window bays, main heights. Accuracy is about half a foot.</p>
 <p class="s">Recorded: monthly electricity and yearly steam the owner reported to New York City, observatory attendance, and hourly weather for 2021, 2024 and 2025 (ERA5, from Open-Meteo). Other dates use made-up weather that fits Central Park's 1991-2020 averages.</p>
@@ -96,8 +115,9 @@ details{margin-top:6px;border-top:1px solid var(--line);padding-top:5px}summary{
 <p class="s">Assumed: most story heights, the setbacks at floors 72 and 81, where each lettered elevator bank sits, beam layout, storefronts and most interior finishes.</p>
 <p class="s">City data: surrounding building shapes, setbacks, heights and years built, sidewalks, street layout and trees come from New York City open data. Their facades, colors and windows are generated to suit the year each was built. The far skyline, shorelines and hills are real shapes too, from OpenStreetMap, the US Census and public elevation data.</p>
 <p class="s">From the landmark reports and photographs: lobby marbles, relief, ceiling theme, entrance piers and lettering, the round mast and the floodlit tiers. Lobby height, room positions and the drawing of the ornament are approximate.</p>
+<p class="s">Real pictures: roofs, streets and distant ground are colored from New York State's 2018 aerial photo, with its shadows brightened. Photographs are from the Library of Congress. Street View is Google's own and opens over the model, never mixed into it.</p>
 <p class="s">Illustrative: office layouts, furniture, traffic, people, shops, street lamps, rooftop equipment, water tanks, antenna parts, and low houses in the distance. Nearby ground is drawn flat.</p>
-<p class="s">Credits: © OpenStreetMap contributors; City of New York; US Census Bureau; AWS Terrain Tiles; ERA5 data through Open-Meteo, CC BY 4.0; National Weather Service; Poly Haven.</p>
+<p class="s">Credits: © OpenStreetMap contributors; City of New York; US Census Bureau; AWS Terrain Tiles; ERA5 data through Open-Meteo, CC BY 4.0; National Weather Service; NYS ITS Geospatial Services; Library of Congress, Prints and Photographs Division; Poly Haven.</p>
 <p class="s">Nothing here is connected to the actual building. Not for engineering or life-safety use.</p></details>
 </aside></main>
 <!--THREE-->

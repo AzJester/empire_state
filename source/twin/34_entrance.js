@@ -1,3 +1,4 @@
+  await say('Fifth Avenue entrance',.2);
   /* ----- Fifth Avenue entrance and ground floor. Layout from the 1981 landmarks report and photographs ----- */
   {const g=tiers[0],l=[],al=[],gn=[],bl=[],rd=[];const add=o=>{o.receiveShadow=true;g.add(o);B.stone.push(o);return o},E=207.5;
     /* lobed half-round piers: black granite to 16 ft, limestone above, an eagle on each */

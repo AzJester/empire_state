@@ -7,26 +7,40 @@ A measured reconstruction of the 1930-31 design, built from plans the architects
 | File | Use |
 |---|---|
 | `Empire_State_Blueprint_Set.pdf` | 25 sheets, 36 x 24 in: plans, elevations, sections, mast, window detail, axonometric, framing, wind bracing, elevators |
-| `Empire_State_Digital_Twin.html` | Digital twin: the building in real Midtown by day, night and weather, walkable lobby, offices and 86th floor deck, steel, elevators, and a simulation checked against reported energy use. Works offline |
+| `docs\` | **The digital twin as a web site.** GitHub Pages or any web host can serve this folder as it is |
+| `Empire_State_Digital_Twin.html` | The same twin in one 20 MB file that works offline: the building in real Midtown by day, night and weather, walkable lobby, offices and 86th floor deck, steel, elevators, and a simulation checked against reported energy use |
 | `Empire_State_3D_Viewer.html` | Interactive model. Open in any modern browser; works offline (a web font loads if online) |
 | `Empire_State_3D_Model.dxf` | 3D faces on 10 layers. `FLOORS` and `CORE_WALLS_TRACED` start switched off |
 | `Empire_State_Floor_Plans.dxf` | 11 plans side by side, one set of layers |
 | `Empire_State_3D_Model.obj`, `.mtl` | Mesh for Blender, SketchUp, Rhino and similar. Y is up |
 | `source\` | Geometry model, traced 1930 line work, and the generators |
 
+`DATA_AND_CREDITS.md` lists the source and terms of every data set and picture. The MIT license covers the code only.
+
 Units are feet. Zero is the center of the tower at the Fifth Avenue sidewalk. In the DXF files, +x is east (Fifth Avenue), +y is north (34th Street), +z is up.
 
 ## Digital twin
 
-Open `Empire_State_Digital_Twin.html`. It works offline, except the optional **Get live weather** button, which asks the National Weather Service for the latest Central Park reading when you press it.
+Open `Empire_State_Digital_Twin.html`, or put `docs\` on the web (next section). The single file works offline, except for things that belong to someone else's service: **Get live weather** (National Weather Service), **Street View** and **Google Earth**.
 
 **Nothing is connected to the building.** Temperatures, air, people and elevator movements are simulated.
+
+### Put it on the web
+
+**GitHub Pages.** On github.com open this repository, then Settings, Pages. Under Build and deployment choose Deploy from a branch, branch `main`, folder `/docs`, and Save. The page appears at `https://YOUR-NAME.github.io/empire_state/` a minute or two later. On GitHub's free plan the repository must be public for this.
+
+**Any other host.** Upload everything inside `docs\` to a folder. It is plain files with relative addresses, so no server code or settings are needed. Opening `docs\index.html` by double-click does not work, because browsers block the city data for local files; use the single file for that.
+
+The first page is about 0.6 MB. City data, surfaces and pictures follow while a message says what is loading.
 
 ### Getting around
 
 - **- and +** zoom out and in. Hold to keep going. The mouse wheel and the - and + keys do the same. Indoors the buttons narrow or widen the view.
 - The corner-arrows button hides the side panels.
-- **Street View** opens Google Street View on Fifth Avenue at the entrance. The link gives a location, not a fixed photo, so Google picks the imagery. **Google Earth** opens the building there. Both need internet.
+- On a phone, **Menu** opens the side panel.
+- **Street View** covers the model with Google's real street pictures, starting at the saved view nearest to where you are looking from. Seven spots around the building are saved, and the arrows walk along the street from there. The other button opens your exact spot in Google Maps. Ctrl-click the Street View button to go straight to Google Maps.
+- **Google Earth** opens the view you are looking at, in a new tab.
+- **Photos** shows 14 photographs from 1931 to 2018, from the Library of Congress. Five of them have **Compare with the model**: the camera moves to where the photographer stood and a slider fades between the two.
 - **Blueprints** draws any floor, or the 86th floor deck, as a simulated 1930s blueprint. Tick floors to save one PDF, 36 x 24 in a sheet, or save one sheet as an image. Every sheet is marked as a simulated drawing. Lettering, room names and paper wear are invented; outlines, columns, core lines and heights come from the model below.
 
 ### Simulation
@@ -43,15 +57,26 @@ The model was tuned to the energy use the owner reported to New York City for 20
 
 Steam for 2025 misses the 10% goal. The hourly power peak, the split between uses, and the number of workers have no published figure, so those are estimates. Every input is listed as published, tuned or assumed in `source\sim_data\SOURCES.md`.
 
-To replace simulated values with real ones, load a CSV with the columns `floor,temp_f,co2_ppm,power_kw,people`. Code on the page can also call `twin.setFloor(30, {temp: 71.5, co2: 640, kw: 52, ppl: 88})`, which is the place to attach a live sensor feed.
+#### Real readings
+
+Load a CSV under **Connect real readings**, with the columns `time,floor,temp_f,co2_ppm,power_kw,people`. **Save CSV** writes all 85 floors in that format, as an example to start from. Any column but `floor` can be left out, and any cell can be blank.
+
+- `time` is New York time, such as `2026-12-23 14:15`. Times with a zone (`2026-12-23T19:15:00Z`) are converted. Without the column, readings count from the clock's time when you load them.
+- A reading counts from its time until a newer one arrives or it is one day old. The limit can be 15 minutes, 1 hour, 1 day, or until replaced. After that the floor is simulated again.
+- Readings drive the model. People set the lights, equipment, fresh air and elevator traffic. Temperature sets how much heating or cooling the floor is getting. Power sets the floor's meter, with its share of cooling. The headline, the breakdown and the 24-hour chart all use them.
+
+Code on the page can call `twin.setFloor(30, {temp: 71.5, co2: 640, kw: 52, ppl: 88})`, which is the place to attach a live sensor feed. Add `time: '2026-12-23 14:15'` for a reading from another moment.
 
 Floor 47's air handling and elevator C3 start switched off on purpose, as examples of a fault.
 
 ### Picture
 
 - **Measured or recorded:** the tower's shape (`source\model.py`), about 15,400 nearby buildings with setbacks and heights, sidewalks, streets, trees, the far skyline, shorelines and hills.
+- **Real pictures:** roofs, and streets and ground seen from a distance, take their color from New York State's aerial photo of spring 2018. Its shadows are brightened so they do not fight the model's sun. It stops at the Hudson. Turn it off under Take it apart.
 - **From landmark reports and photographs:** the entrance, mast, floodlit tiers, and lobby marbles, relief and ceiling theme. Ornament is drawn approximately.
 - **Invented:** office layouts, people, traffic, shops, rooftop equipment, antenna parts, and the colors and windows of neighboring buildings. Nearby ground is flat.
+
+The four outdoor comparisons were lined up from landmarks in each picture; most of those land within 1% of the picture's width in the model. The lobby was lined up by eye. The comparisons also show where the model is only approximate: the real lobby's marble is much darker and more golden than the model's.
 
 **Image detail** has Auto, High, Medium and Low. Auto steps down if the display cannot keep up.
 
@@ -103,6 +128,8 @@ Two published statements do not match the plans. The 60 ft setback above the fif
 - Reported energy use: NYC Open Data, Local Law 84, datasets 5zyy-y8am and fvp3-gcb2, property 4398177
 - Hourly weather: ERA5 through Open-Meteo (CC BY 4.0). Live weather: National Weather Service, station KNYC
 - Far skyline and shorelines: © OpenStreetMap contributors, US Census Bureau county boundaries, AWS Terrain Tiles
+- Aerial photo, spring 2018: NYS ITS Geospatial Services, https://orthos.its.ny.gov
+- Photographs: Library of Congress, Prints and Photographs Division; records linked in `source\photos\photos.json`
 - Surface textures from Poly Haven (CC0): brushed_concrete, asphalt_02, concrete_pavement, tarred_gravel, red_brick_03
 
 ## Rebuild
@@ -115,12 +142,18 @@ Needs Python with `reportlab` and `ezdxf`, plus a copy of three.js r128 (`three.
     python source\build_twin.py
     python source\build_twin.py web_version
 
+The first writes the single file and `docs\`. Commit both and GitHub Pages updates itself.
+
+To add a photograph, put it in `source\photos\`, add an entry to `source\photos\photos.json`, and build. Use only pictures you have the right to publish.
+
 The twin needs only standard Python. Its page is `source\twin\page_head.html` plus every script in `source\twin\`, joined in name order. It takes three.js from `Empire_State_3D_Viewer.html`, the city from `source\city_data.json` and surfaces from `source\textures\`. The scripts that made `city_data.json` are kept in `source\city_pipeline\`; they need the original downloads.
 
-The second form also writes `web_version\index.html`, the copy for claude.ai. It has no live weather button, because claude.ai pages cannot reach outside services, and it loads three.js from a public library site.
+The second form also writes `web_version\index.html`, the copy for claude.ai. It has no live weather, aerial photo or Street View frame (the Street View button opens Google Maps), because claude.ai pages cannot reach outside services, and it loads three.js from a public library site.
 
 To test it (needs Google Chrome):
 
     python source\tests\run.py
+
+The same tests run on GitHub after every push, on a computer with no graphics card, so they check everything but the picture itself.
 
 Change a dimension in `source\model.py`, rerun all three, and every output follows.
