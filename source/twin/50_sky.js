@@ -1,3 +1,4 @@
+  await say('Sky and weather',.8);
   /* ----- sky: single scattering through air, haze and ozone, solved here for the sun's height and kept in a small table ----- */
   const I0=4.4;                                                // sunlight above the air, in the renderer's units
   const AIR=(()=>{const RE=6360,TOP=6420,bR=[.0058,.0135,.0331],bO=[.00065,.00188,.000085],HR=8,HM=1.2,NA=32,NE=32;

@@ -30,7 +30,7 @@ function spawn(b,dt,h){
   const home=b.id=='T'?80:1,dn=dayNum(),at=attend(dn);let up,out,mid=0;
   if(b.id=='T')up=out=visRate(Math.min(h,23.9),dn)/3600*.75;else if(b.id=='FR'||b.id=='SF')up=out=(h>7&&h<18&&!offDay(dn)?1/130:1/1500);
   else{if(b.pop==null){const [a,z]=serves(b.id);b.pop=0;for(let f=Math.max(a,2);f<=z;f++)b.pop+=FL[f].cap*(Object.values(D.served).filter(([p,q])=>p<=f&&f<=q).length>1?.5:1)}
-    const n=b.pop*at;up=n*inRate(h)/3600;out=n*outRate(h)/3600;mid=n*present(h)*.12/3600+.0004}
+    const n=b.pop*at*CROWD;up=n*inRate(h)/3600;out=n*outRate(h)/3600;mid=n*present(h)*.12/3600+.0004}
   const n=r=>{let k=Math.floor(r*dt);if(Math.random()<r*dt-k)k++;return k};
   for(let i=n(up);i--;)call(b,home,pick(b,home));for(let i=n(out);i--;)call(b,pick(b,home),home);
   for(let i=n(mid);i--;){const p=pick(b,home),q=pick(b,home);p!=q&&call(b,p,q)}

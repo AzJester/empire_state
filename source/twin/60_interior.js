@@ -1,3 +1,4 @@
+  await say('Lobby, offices and deck',.86);
   /* ----- one furnished floor: the pieces live in 61_kit, 62_lobby, 63_office and 64_deck ----- */
   let room=null;
   function furnish(f){

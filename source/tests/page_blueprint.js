@@ -1,4 +1,4 @@
-/* budget 90000: zoom buttons, links, side panels and blueprint sheets */
+/* zoom buttons, links, side panels and blueprint sheets */
 const $=i=>document.getElementById(i),tw=self.twin,zz=ms=>new Promise(r=>setTimeout(r,ms)),run=(n=60)=>{for(let i=0;i<n;i++)tw.gl.frame(.05)},pw=e=>new PointerEvent(e,{pointerId:1,button:0,bubbles:true});
 for(const i of['zi','zo'])$(i).setPointerCapture=()=>{};
 const press=i=>{$(i).dispatchEvent(pw('pointerdown'));$(i).dispatchEvent(pw('pointerup'));run()};

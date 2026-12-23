@@ -21,13 +21,13 @@ function info(){
 let alKey='';
 function live(force){
   const s=S.sel,k=MET[S.metric];
-  if(!s){let p=0;for(let f=1;f<=85;f++)p+=FL[f].ppl;const vis=Math.round(visitors(S.min/60)),aw=avgWait();set('v-p',nf(p+vis));set('v-k',nf((NOW.meter??NOW.kw)/1000,1));set('v-s',nf(Math.round(NOW.steam/1.194e6*10)*100));set('v-w',aw==null?'No calls':nf(aw)+' s');set('v-o',nf(ENV.To)+' °F');set('v-oo','outdoors, wind '+nf(ENV.wind)+' mph, '+nf(ENV.rh)+'% humidity');set('v-d',nf(vis));
+  if(!s){let p=0;for(let f=1;f<=85;f++)p+=FL[f].ppl;const vis=Math.round(visitors(S.min/60)),aw=avgWait();set('v-p',nf(p+vis));set('v-k',nf(NOW.kw/1000,1));set('v-s',nf(Math.round(NOW.steam/1.194e6*10)*100));set('v-w',aw==null?'No calls':nf(aw)+' s');set('v-o',nf(ENV.To)+' °F');set('v-oo','outdoors, wind '+nf(ENV.wind)+' mph, '+nf(ENV.rh)+'% humidity');set('v-d',nf(vis));
     set('v-src',LIVE?`Weather: Central Park, observed ${liveAt()}.`:ENV.src==1?'Weather: recorded for this date.':'Weather: simulated, typical for this date.');trend();uses();
     const a=alerts(),key=a.map(q=>q[0]).join();if(force||key!=alKey){alKey=key;$('al').innerHTML=a.length?a.slice(0,8).map((q,i)=>`<button class="al" data-i="${i}">${q[0]}</button>`).join('')+(a.length>8?`<p class="s">and ${a.length-8} more</p>`:''):'<p class="s">Nothing right now.</p>';$('al').onclick=e=>{const b=e.target.closest('button');b&&select(a[b.dataset.i][1],true)}}}
   else if(s.c!=null){const c=CARS[s.c],f=floorAt(c.z),n=f=>f==1?'Street':f<0?'Basement '+-f:'Floor '+f;set('c-f',n(f));set('c-t',c.tgt==null?(c.out?'Parked':'Waiting'):n(c.tgt));set('c-v',nf(c.v*60)+' ft/min');set('c-r',c.riders.length+' of '+CAP);set('c-w',nf(BK[c.b].wait.length));set('c-n',nf(c.trips))}
   else if(s.f==86){set('d-v',nf(visitors(S.min/60)));set('d-q',nf(BK.T.wait.filter(w=>w.from==80).length))}
-  else{const q=FL[s.f],r=Object.values(q.real).filter(v=>v!=null).length;set('f-t',nf(q.T,1)+' °F');set('f-p',nf(q.ppl));set('f-k',nf(q.kw));set('f-c',nf(q.co2));set('f-s',r?`${r} of these 4 readings came from your CSV.`:`Set to ${q.set} °F${airHours(dayNum(),S.min/60,q.k)?'':'. Fans are on their night schedule'}. Simulated.`)}
-  const n=FL.filter(q=>q&&Object.values(q.real).some(v=>v!=null)).length;set('src',n?`Digital twin. ${n} floor${n>1?'s':''} on loaded readings, the rest simulated.`:'Digital twin. Simulated, and checked against reported energy use.');
+  else{const q=FL[s.f],r=RKEY.filter(k=>q.real[k]!=null);set('f-t',nf(q.T,1)+' °F');set('f-p',nf(q.ppl));set('f-k',nf(q.kw));set('f-c',nf(q.co2));set('f-s',r.length?`Measured: ${r.map(k=>RNAME[k]).join(', ')}, last at ${sayT(Math.max(...r.map(k=>q.asof[k])))}.${r.length<4?' The rest is simulated.':''}`:`Set to ${q.set} °F${airHours(dayNum(),S.min/60,q.k)?'':'. Fans are on their night schedule'}. Simulated.`)}
+  const n=measured();set('src',n?`Digital twin. ${n} floor${n>1?'s':''} on loaded readings${n<85?', the rest simulated':''}.`:'Digital twin. Simulated, and checked against reported energy use.');
   set('smax','85');set('smin','1');stack()}
 function stack(){const c=$('sc'),r=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(!w)return;if(c.width!=Math.round(w*r)||c.height!=Math.round(h*r)){c.width=w*r;c.height=h*r}const g=c.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);const ink=getComputedStyle(document.body).color,H=h/85;
   for(let f=1;f<=85;f++){const t=tierOf(f),wd=w*(.36+.64*Math.max(...t.poly.map(p=>p[0]))/207.5),y=h-f*H;g.fillStyle=`rgb(${mcol(S.metric,FL[f]).map(v=>Math.round(v*255))})`;g.fillRect((w-wd)/2,y+.5,wd,Math.max(1,H-1));if(S.sel&&S.sel.f==f){g.strokeStyle=ink;g.lineWidth=2.5;g.strokeRect(1.3,y-1,w-2.6,H+2)}}}
@@ -37,14 +37,14 @@ function timeline(){let p='M0 46',n='',on=null;const steps=[];for(let m=0;m<=144
   $('sun').textContent=`Sunrise about ${fmtT(r[0])}, sunset about ${fmtT(e[0])}. Red shows staff inside.`}
 const clock=()=>{set('clock',fmtT(S.min));$('tk')?.setAttribute('x',S.min-2.5);if(document.activeElement!=$('tod')||S.speed)$('tod').value=S.min};
 function sync(){
-  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==S.mode));$('metric').value=S.metric;$('goto').value=S.sel?.f||'';$('date').value=S.date;$('speed').value=S.speed;$('sect').value=S.sect;$('expl').value=S.expl;$('lights').value=S.lights;$('wx').value=S.wxAuto?'auto':S.wx;$('ql').value=S.q;
+  document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==S.mode));$('metric').value=S.metric;$('goto').value=S.sel?.f||'';$('date').value=S.date;$('speed').value=S.speed;$('sect').value=S.sect;$('expl').value=S.expl;$('lights').value=S.lights;$('wx').value=S.wxAuto?'auto':S.wx;$('ql').value=S.q;$('keep').value=S.keep;
   $('osect').textContent=S.sect?S.sect+' ft in':'Off';$('oexpl').textContent=S.expl?S.expl+'%':'Off';for(const k in LAY)$('l-'+k).checked=!!S.on[k];
   $('hud').style.display=walking?'block':'none';if(walking)$('hudt').textContent=matchMedia('(pointer:coarse)').matches?`Floor ${S.sel.f}. Drag to look.`:`Floor ${S.sel.f}. Drag to look, W A S D or arrows to move.`;
   $('modes').style.display=$('views').style.display=walking?'none':'';G&&G.apply()}
 function select(s,go){if(walking)walking=false;S.sel=s;if(!s||s.c!=null)S.open=false;if(s&&s.c!=null&&S.mode!='xray')S.mode='xray';if(s&&s.f==86)S.open=false;sync();info();if(G&&(go||S.open))G.focus();
   try{history.replaceState(null,'',s&&s.f?'#floor-'+s.f:'#')}catch(e){}}
 function leaveUI(){G.leave();sync()}
-const jump=()=>{stepFloors(0,true);warmLifts();timeline();clock();if(G){G.light(true);G.paint()}live(true)};
+const jump=()=>{stepFloors(0,true);trendT=-1;warmLifts();timeline();clock();if(G){G.light(true);G.paint()}live(true)};
 $('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;S.open=false;sync();info()};
 $('metric').onchange=e=>{S.metric=e.target.value;if(!S.open)S.mode='data';sync();live()};
 $('goto').onchange=e=>{const f=clamp(Math.round(+e.target.value)||1,1,86);select({f},true)};$('home').onclick=()=>select(null,true);
@@ -55,7 +55,9 @@ $('leave').onclick=leaveUI;
 /* zoom buttons: a press is one step, holding keeps going; + and - do the same from the keyboard */
 for(const [i,s] of[['zi',1],['zo',-1]]){const b=$(i);b.onpointerdown=e=>{if(e.button||!G)return;b.setPointerCapture(e.pointerId);G.zoom(s*.22);G.hold(s)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>G&&G.hold(0);b.onclick=e=>{if(!e.detail&&G)G.zoom(s*.22)}}
 addEventListener('keydown',e=>{if(e.target.matches('input,select')||e.ctrlKey||e.metaKey||!G)return;if(e.key=='+'||e.key=='=')G.zoom(.22);else if(e.key=='-'||e.key=='_')G.zoom(-.22)});
-$('pan').onclick=()=>{const w=document.querySelector('main').classList.toggle('wide'),t=w?'Show side panels':'Hide side panels';$('pan').setAttribute('aria-pressed',w);$('pan').title=t;$('pan').setAttribute('aria-label',t);if(!w)stack()};
+const phone=matchMedia('(max-width:760px)'),side=document.querySelector('aside'),drawer=o=>{side.classList.toggle('open',o);$('pan').setAttribute('aria-pressed',o);const t=o?'Hide the panel':'Show readings and settings';$('pan').title=t;$('pan').setAttribute('aria-label',t);if(o)$('shut').focus()};
+if(phone.matches)drawer(false);phone.onchange=()=>{drawer(false);if(!phone.matches){document.querySelector('main').classList.remove('wide');$('pan').title='Hide side panels';$('pan').setAttribute('aria-label','Hide side panels');stack()}};$('shut').onclick=()=>{drawer(false);$('pan').focus()};addEventListener('keydown',e=>{if(e.key=='Escape'&&side.classList.contains('open'))$('shut').click()});
+$('pan').onclick=()=>{if(phone.matches)return drawer(!side.classList.contains('open'));const w=document.querySelector('main').classList.toggle('wide'),t=w?'Show side panels':'Hide side panels';$('pan').setAttribute('aria-pressed',w);$('pan').title=t;$('pan').setAttribute('aria-label',t);if(!w)stack()};
 $('sect').oninput=e=>{S.sect=+e.target.value;S.open=false;sync()};$('expl').oninput=e=>{S.expl=+e.target.value;S.open=false;sync();G&&G.view('Corner')};
 $('layers').onchange=e=>{S.on[e.target.id.slice(2)]=e.target.checked?1:0;sync()};$('lights').onchange=e=>{S.lights=e.target.value;G&&G.light(true)};$('wx').onchange=e=>{wxLast=null;S.wxAuto=e.target.value=='auto';if(!S.wxAuto)S.wx=e.target.value;weatherNow(false);G&&G.light(true);live()};$('ql').onchange=e=>{S.q=e.target.value;G&&G.setQ()};
 $('tod').oninput=e=>{S.min=+e.target.value;jump()};$('date').onchange=e=>{if(e.target.value){S.date=e.target.value;jump()}};$('speed').onchange=e=>S.speed=+e.target.value;$('now').onclick=()=>{Object.assign(S,nyNow(),{speed:1});sync();jump()};
@@ -87,14 +89,22 @@ function drawCheck(y){const el=$('chr'),r=YR[y],a=r.kwh.map(v=>v/1e6),b=REP[y].e
   set('cht',`Electricity for ${y}: ${nf(sa,1)} million kWh simulated, ${nf(sb,1)} reported (${pc(sa,sb)}). Largest monthly gap: ${M[worst]}, ${pc(a[worst],b[worst])}. Steam: ${nf(ss/1000,1)} billion Btu simulated, ${nf(REP[y].s/1000,1)} reported (${pc(ss,REP[y].s)}).`)}
 $('chk').ontoggle=check;$('chy').onchange=check;
 $('live').onclick=async()=>{const b=$('live');b.disabled=true;set('livem','Asking the National Weather Service.');try{const q=await goLive();sync();jump();const w=ENV;set('livem',`${q.name}, observed ${liveAt()}: ${q.text||'no description'}, ${nf(w.To)} °F, wind ${nf(w.wind)} mph. It stays in use for two hours at normal clock speed.`)}catch(e){set('livem',`Live weather is not available (${e.name=='AbortError'?'no answer in 9 seconds':e.message}). The twin keeps using weather for the date shown.`)}finally{b.disabled=false}};
-/* measured readings: from a CSV, or from code through twin.setFloor(30,{temp:71.5,co2:640,kw:52,ppl:88}) */
-const RNG={temp:[-40,150],co2:[0,20000],kw:[0,20000],ppl:[0,5000]};
-function setFloor(f,o){const q=FL[f];if(!q)return false;let ok=false;for(const k in RNG){const v=o[k];if(v==null||v===''||!isFinite(v)||+v<RNG[k][0]||+v>RNG[k][1])continue;q.real[k]=+v;ok=true}return ok}
-const refresh=()=>{stepFloors(1);G&&G.paint();live(true)};
-$('csv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const L=(await f.text()).replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim()),hd=(L.shift()||'').split(',').map(s=>s.trim().toLowerCase()),ix=n=>hd.indexOf(n);
-  if(ix('floor')<0){$('csvm').textContent='No "floor" column found in the first row, so nothing was loaded.'}else{let n=0;for(const l of L){const c=l.split(',').map(s=>s.trim()),g=k=>ix(k)<0?null:c[ix(k)];if(setFloor(+g('floor'),{temp:g('temp_f'),co2:g('co2_ppm'),kw:g('power_kw'),ppl:g('people')}))n++}$('csvm').textContent=`Loaded ${n} of ${L.length} rows from ${f.name}.`+(n<L.length?' The others had no usable floor or values.':'');refresh()}e.target.value=''};
-$('clr').onclick=()=>{FL.forEach(q=>q&&(q.real={}));stepFloors(0,true);$('csvm').textContent='All floors are back on simulated values.';refresh()};
-try{G=start3d()}catch(e){console.error(e);$('hud').style.display='block';$('hud').textContent='This browser could not start 3D graphics. The floor chart and readings still work.'}
-if(G)$('views').innerHTML=G.views.map(v=>`<button data-v="${v}">${v}</button>`).join('');$('views').onclick=e=>{const b=e.target.closest('button');b&&G.view(b.dataset.v)};
-self.twin={env:ENV,now:()=>NOW,hist:()=>HIST,yearRun,lift:LIFT,stepFloors,setFloor:(f,o)=>{const r=setFloor(f,o);r&&refresh();return r},state:S,floors:FL,cars:CARS,banks:BK,select,gl:G,sync,jump,step:stepLifts};
+/* measured readings: from a CSV, or from code through twin.setFloor(30,{temp:71.5,co2:640,kw:52,ppl:88}). Add time:'2026-12-23 14:15' for a reading from another moment */
+function setFloor(f,o){const t=o.time==null?nowT():readTime(o.time);return t!=null&&addReading(f,o,t)}
+const refresh=()=>{stepFloors(1);trendT=-1;G&&G.paint();live(true)};
+/* put the clock where the loaded readings can be seen */
+function toReadings(){const s=readingSpan(),t=nowT();if(!s||t>=s[0]&&(!S.keep||t<s[1]+S.keep))return false;S.date=dateOf(Math.floor(s[1]/1440)).toISOString().slice(0,10);S.min=s[1]-Math.floor(s[1]/1440)*1440;return true}
+$('csv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=loadReadings(await f.text());let m=r.error;
+  if(!m){m=`Loaded ${r.n} of ${r.rows} rows from ${f.name}.`;const o=[];if(r.badTime)o.push(`${r.badTime} had a time I could not read`);if(r.badRow)o.push(`${r.badRow} had no usable floor or values`);if(o.length)m+=` Skipped: ${o.join(', ')}.`;
+    if(r.n){const moved=toReadings();m+=r.timed?` Readings run from ${sayT(r.first)} to ${sayT(r.last)}.`:` No times in the file, so they count from ${sayT(r.first)}.`;if(moved){m+=' The clock moved to the newest one.';sync()}jump()}}
+  $('csvm').textContent=m;e.target.value=''};
+$('clr').onclick=()=>{clearReadings();jump();$('csvm').textContent='All floors are back on simulated values.'};
+$('keep').onchange=e=>{S.keep=+e.target.value;jump()};
+$('csvs').onclick=()=>{const m=Math.floor(S.min),p=v=>String(v).padStart(2,'0');BP.save(new Blob([floorsCSV()],{type:'text/csv'}),`esb_floors_${S.date}_${p(Math.floor(m/60))}${p(m%60)}.csv`).then(()=>$('csvm').textContent='Saved all 85 floors as they stand now. Change the values and load the file back.',e=>$('csvm').textContent=`Not saved: ${e.message}.`)};
+/* 3D starts after the page is up, a piece at a time, with a message for each */
+const say=(t,k)=>{$('loadm').textContent=t;$('load').style.setProperty('--k',k);return new Promise(r=>setTimeout(r,0))};
+const ready=(async()=>{try{await say('Reading the plans',.03);G=await start3d(say);$('views').innerHTML=G.views.map(v=>`<button data-v="${v}">${v}</button>`).join('');await say('Lighting the scene',.95);sync();G.light(true);G.paint();if(S.sel&&S.sel.f)G.focus();fromHash();G.frame(0);$('load').hidden=true;G.aerial()}
+  catch(e){console.error(e);$('load').querySelector('i').hidden=true;$('loadm').textContent=e.city?'The city data did not download. Check the connection and reload the page.':'This browser could not start 3D graphics. The floor chart and readings still work.'}return G})();
+$('views').onclick=e=>{const b=e.target.closest('button');b&&G&&G.view(b.dataset.v)};
+self.twin={env:ENV,now:()=>NOW,hist:()=>HIST,yearRun,lift:LIFT,stepFloors,setFloor:(f,o)=>{const r=setFloor(f,o);r&&refresh();return r},state:S,floors:FL,cars:CARS,banks:BK,select,get gl(){return G},ready,sync,jump,step:stepLifts};
 const fromHash=()=>{const q=/^#floor-(\d+)$/.exec(location.hash);if(q){const f=clamp(+q[1],1,86);if(S.sel?.f!=f)select({f},true)}};

@@ -1,7 +1,8 @@
 /* ---------- 3D ---------- */
 let G=null;
-function start3d(){
-  const CH=T.ShaderChunk,TEX=/*TEX*/{},CITY=/*CITY*/null;
+/* builds the scene a piece at a time; say(message, share done) lets the page draw in between */
+async function start3d(say){
+  const CH=T.ShaderChunk,TEX=/*TEX*/{},AER=/*AERIAL*/{};await say('Getting the city',.05);const CITY=await(/*CITY*/null);await say('Surfaces and light',.09);
   /* linear haze; tone mapping happens once, in the final pass */
   CH.fog_fragment='#ifdef USE_FOG\nfloat hz=max(0.,fogDepth-fogNear)/fogFar;gl_FragColor.rgb=mix(min(gl_FragColor.rgb,vec3(40.)),fogColor,1.-exp(-hz-4.*hz*hz*hz));\n#endif';
   /* two shadow maps for one sun: a sharp one near the tower, a wide one for the city */
@@ -12,15 +13,16 @@ function start3d(){
   R.toneMapping=T.NoToneMapping;R.outputEncoding=T.LinearEncoding;R.localClippingEnabled=true;R.info.autoReset=false;
   R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
   const gpu=(()=>{const g=R.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return e?String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)):''})();
-  let q=S.q=='auto'?(/swiftshader|basic render|mali|adreno/i.test(gpu)||/intel/i.test(gpu)&&!/arc/i.test(gpu)?1:2):+S.q;
+  const small=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<820;
+  let q=S.q=='auto'?(small||/swiftshader|llvmpipe|softpipe|basic render|mali|adreno/i.test(gpu)||/intel/i.test(gpu)&&!/arc/i.test(gpu)?1:2):+S.q;
   const sc=new T.Scene(),cam=new T.PerspectiveCamera(32,1,5,70000),C3=h=>new T.Color(h).convertSRGBToLinear();
   sc.fog=new T.Fog(0xffffff,4000,9000);
   const hemi=new T.HemisphereLight(0xffffff,0x8a8278,.5),sun=new T.DirectionalLight(0xffffff,3),sun2=new T.DirectionalLight(0,1);
   for(const [s,b,n] of[[sun,-.0004,.6],[sun2,-.0006,5]]){s.castShadow=true;s.shadow.mapSize.set(4096,4096);s.shadow.bias=b;s.shadow.normalBias=n;sc.add(s,s.target)}sc.add(hemi);
   const cutF=new T.Plane(new T.Vector3(0,-1,0),1e5),cutS=new T.Plane(new T.Vector3(0,0,1),1e5),planes=[cutF,cutS];
   const v=x=>({value:x}),blank=new T.DataTexture(new Uint8Array([128,128,128,255]),1,1,T.RGBAFormat);blank.needsUpdate=true;
-  const tex=(k,srgb)=>{const u=v(blank);if(TEX[k]){const i=new Image();i.onload=()=>{const t=new T.Texture(i);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(srgb)t.encoding=T.LinearEncoding;t.needsUpdate=true;u.value=t};i.src='data:image/jpeg;base64,'+TEX[k]}return u};
-  const U={night:v(0),alpha:v(1),c0:v(C3('#fff')),c1:v(C3('#fff')),t:v(0),wet:v(0),rain:v(0),cloud:v(.4),grey:v(0),day:v(1),lit:v(.5),top:v(new T.Color()),hor:v(new T.Color()),sund:v(new T.Vector3(0,1,0)),lamp:v(blank),inn:v(0),lob:v(0),ref:v(null),refM:v(new T.Matrix4()),refK:v(0),cu0:v(null),cu1:v(null),cuK:v(0),dark:v(0),
+  const tex=(k,srgb)=>{const u=v(blank);if(TEX[k]){const i=new Image();i.onload=()=>{const t=new T.Texture(i);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(srgb)t.encoding=T.LinearEncoding;t.needsUpdate=true;u.value=t};i.src=TEX[k]}return u};
+  const U={night:v(0),alpha:v(1),c0:v(C3('#fff')),c1:v(C3('#fff')),t:v(0),wet:v(0),rain:v(0),cloud:v(.4),grey:v(0),day:v(1),lit:v(.5),top:v(new T.Color()),hor:v(new T.Color()),sund:v(new T.Vector3(0,1,0)),lamp:v(blank),inn:v(0),lob:v(0),ref:v(null),refM:v(new T.Matrix4()),refK:v(0),cu0:v(null),cu1:v(null),cuK:v(0),dark:v(0),p0:v(blank),p1:v(blank),p2:v(blank),ph:v(0),
     stone:tex('stone_d'),stoneN:tex('stone_n'),road:tex('road_d'),roadN:tex('road_n'),walk:tex('walk_d'),walkN:tex('walk_n'),roof:tex('roof_d'),brick:tex('brick_d')};
   const std=(o,clip=1)=>{const m=new T.MeshStandardMaterial(Object.assign({roughness:.8,metalness:0},o));if(clip){m.clippingPlanes=planes;m.clipShadows=true}return m};
   const canvasTex=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;t.encoding=T.sRGBEncoding;return t};
