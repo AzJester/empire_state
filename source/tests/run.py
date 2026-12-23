@@ -5,7 +5,7 @@ Usage: python source/tests/run.py [name ...]        (no names: all of them)
 Tests in sim_*.js use only the simulation modules. Tests in page_*.js run inside the complete page.
 A test calls ok(condition, text) and log(text). Chrome must be installed.
 Page tests run with real drawing on Windows. Elsewhere, or with TWIN_DRAW=0, the page sends its drawing commands nowhere:
-everything but the picture itself is tested, and no graphics card is needed.
+everything but the picture itself is tested, and no graphics card is needed. No test reaches the internet.
 """
 import concurrent.futures as cf
 import glob
@@ -47,7 +47,7 @@ def chrome(page, budget=0):
     open(p, 'w', encoding='utf-8').write(page)
     try:
         r = subprocess.run([CHROME, '--headless=new', '--user-data-dir=' + os.path.join(d, 'p'), '--no-first-run', '--disable-extensions',
-                            *ANGLE, '--enable-logging=stderr', '--window-size=1400,900', f'--virtual-time-budget={budget or 3000}',
+                            *ANGLE, '--host-resolver-rules=MAP * ~NOTFOUND', '--enable-logging=stderr', '--window-size=1400,900', f'--virtual-time-budget={budget or 3000}',
                             '--screenshot=' + os.path.join(d, 's.png'), pathlib.Path(p).as_uri()],
                            capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=170)
         return re.findall(r'CONSOLE[^"]*"T\| (.*?)", source', r.stderr)

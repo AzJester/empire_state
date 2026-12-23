@@ -1,4 +1,4 @@
-/* Street View, Google Earth links and photographs: they follow the camera, open over the model, and put everything back */
+/* budget 90000: Street View, Google Earth links and photographs: they follow the camera, open over the model, and put everything back */
 const $=i=>document.getElementById(i),tw=self.twin,zz=ms=>new Promise(r=>setTimeout(r,ms)),run=(n=60)=>{for(let i=0;i<n;i++)tw.gl.frame(.05)},near=(a,b,t)=>Math.abs(a-b)<=t,turn=(a,b)=>Math.abs((a-b+540)%360-180);
 const q=()=>{tw.sv.links();const u=new URL($('sv').href),[la,lo]=u.searchParams.get('viewpoint').split(',').map(Number),c=Math.cos(28.93*Math.PI/180),s=Math.sin(28.93*Math.PI/180),n=(la-40.748434)*364323,e=(lo+73.985656)*277013;return{x:e*c-n*s,y:e*s+n*c,h:+u.searchParams.get('heading'),p:+u.searchParams.get('pitch'),f:+u.searchParams.get('fov')}},show=o=>`${Math.round(o.x)}, ${Math.round(o.y)} ft, facing ${o.h}, tilt ${o.p}`;
 tw.state.speed=0;tw.gl.view('Fifth Avenue');run();let a=q();ok(near(a.x,257,3)&&near(a.y,0,60)&&turn(a.h,299)<16&&a.p>30,'from the Fifth Avenue side the link stands on Fifth Avenue facing the tower: '+show(a));
