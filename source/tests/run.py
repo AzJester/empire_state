@@ -1,0 +1,79 @@
+"""Run the twin's automated tests in headless Chrome, several at once.
+
+Usage: python source/tests/run.py [name ...]        (no names: all of them)
+       python source/tests/run.py --js "code"       (run one snippet against the simulation modules)
+Tests in sim_*.js use only the simulation modules. Tests in page_*.js run inside the complete page.
+A test calls ok(condition, text) and log(text). Chrome must be installed.
+"""
+import concurrent.futures as cf
+import glob
+import json
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import types
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.dirname(HERE)
+CHROME = next((p for p in (r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+                           r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe') if os.path.exists(p)), 'google-chrome')
+PRE = ("const log=t=>console.log('T| '+t),ok=(c,t)=>console.log('T| '+(c?'pass ':'FAIL ')+String(t).replace(/\\s*\\n\\s*/g,' '));"
+       "addEventListener('error',e=>console.log('T| FAIL page error: '+e.message));")
+
+
+def sim_page(code):
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, SRC)
+    sys.modules.setdefault('ezdxf', types.ModuleType('ezdxf'))
+    import build_3d
+    js = ''.join(open(p, encoding='utf-8-sig').read() for p in sorted(glob.glob(os.path.join(SRC, 'twin', '[01]*.js'))))
+    js = js.replace('/*MODEL*/null', json.dumps(build_3d.data()))
+    return f'<!DOCTYPE html><meta charset=utf-8><body><script>{PRE}</script><script>{{let G=null;{js}\n{{{code}\n}}log("done")}}</script>'
+
+
+def chrome(page, budget=0):
+    d = tempfile.mkdtemp(prefix='twt_')
+    p = os.path.join(d, 't.html')
+    open(p, 'w', encoding='utf-8').write(page)
+    try:
+        r = subprocess.run([CHROME, '--headless=new', '--user-data-dir=' + os.path.join(d, 'p'), '--no-first-run', '--disable-extensions',
+                            '--use-angle=d3d11', '--enable-logging=stderr', '--window-size=1400,900', f'--virtual-time-budget={budget or 3000}',
+                            '--screenshot=' + os.path.join(d, 's.png'), pathlib.Path(p).as_uri()],
+                           capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=170)
+        return re.findall(r'CONSOLE[^"]*"T\| (.*?)", source', r.stderr)
+    except subprocess.TimeoutExpired:
+        return ['FAIL timed out']
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
+def run(name):
+    code = open(os.path.join(HERE, name + '.js'), encoding='utf-8').read()
+    if name.startswith('sim_'):
+        out = chrome(sim_page(code))
+    else:
+        html = open(os.environ.get('TWIN_PAGE', os.path.join(os.path.dirname(SRC), 'Empire_State_Digital_Twin.html')), encoding='utf-8').read()
+        out = chrome(html.replace('<head>', f'<head><script>{PRE}</script>', 1)
+                     + f'<script>setTimeout(async()=>{{try{{{code}\n}}catch(e){{ok(false,e.stack)}}log("done")}},2500)</script>', int((re.search(r'budget (\d+)', code) or [0, 20000])[1]))
+    if 'done' not in out:
+        out.append('FAIL did not finish')
+    return name, [l for l in out if l != 'done']
+
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    if sys.argv[1:2] == ['--js']:
+        print('\n'.join(chrome(sim_page(sys.argv[2]))))
+        sys.exit()
+    names = sys.argv[1:] or sorted(os.path.basename(p)[:-3] for p in glob.glob(os.path.join(HERE, '*_*.js')))
+    bad = 0
+    with cf.ThreadPoolExecutor(5) as ex:
+        for n, lines in ex.map(run, names):
+            f = sum(l.startswith('FAIL') for l in lines)
+            bad += f
+            print(f"{'FAILED' if f else 'ok':7}{n}", *lines, sep='\n    ')
+    sys.exit(1 if bad else 0)

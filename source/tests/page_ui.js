@@ -1,0 +1,15 @@
+/* the complete page: CSV, panel, charts, live weather, setpoint, hot reload state */
+const $=i=>document.getElementById(i),tw=self.twin,zz=ms=>new Promise(r=>setTimeout(r,ms)),tx=i=>$(i)?.textContent||'';
+ok(tw&&tw.gl,'3D started');tw.state.speed=0;tw.state.date='2026-12-16';tw.state.min=660;tw.sync();tw.jump();await zz(600);
+ok(/^[\d,]+$/.test(tx('v-p'))&&+tx('v-k')>2,'headline: '+['v-p','v-k','v-s','v-w','v-o','v-oo','v-d','v-src'].map(tx).join(' | '));ok(/\d s/.test(tx('v-w'))&&tx('v-w')!='0 s','wait shown while paused');
+ok($('trend').querySelector('svg path'),'trend chart drawn: '+tx('trs'));ok($('use').children.length==18,'six end uses');
+const g=$('trend').querySelector('svg');g.focus();g.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));ok($('trend').querySelector('.tip').style.display=='block','chart reads out by keyboard: '+$('trend').querySelector('.tip').textContent);g.blur();
+$('chk').open=true;for(let i=0;i<60&&!$('chg');i++)await zz(200);ok($('chg'),'year check: '+tx('cht'));
+const dt=new DataTransfer();dt.items.add(new File(['\uFEFFfloor,temp_f,co2_ppm,power_kw,people\n30,71.5,640,52,88\n31,,900,,\n200,70,1,1,1\n32,abc,,,\n'],'r.csv',{type:'text/csv'}));$('csv').files=dt.files;$('csv').dispatchEvent(new Event('change'));await dt.files[0].text();for(let i=0;i<20&&!tx('csvm');i++){await zz(50);await dt.files[0].text()}
+const F=tw.floors;ok(F[30].T==71.5&&F[30].co2==640&&F[30].kw==52&&F[30].ppl==88&&F[31].co2==900,'CSV values used');ok(/Loaded 2 of 4/.test(tx('csvm')),tx('csvm'));tw.stepFloors(60);ok(F[30].T==71.5&&F[30].kw==52,'CSV values hold as time passes');$('clr').click();await zz(300);ok(F[30].T!=71.5&&F[30].kw!=52,'Clear returns to the simulation');
+self.fetch=async u=>{self.asked=u;return{ok:true,json:async()=>({properties:{timestamp:new Date().toISOString(),stationName:'Test station',textDescription:'Light Rain',temperature:{value:10},dewpoint:{value:8},windSpeed:{value:16},windDirection:{value:90},relativeHumidity:{value:87},cloudLayers:[{amount:'OVC'}],precipitationLastHour:{value:2}}})}};
+$('live').click();await zz(900);ok(self.asked=='https://api.weather.gov/stations/KNYC/observations/latest'&&tw.state.wx=='Rain'&&Math.abs(tw.env.To-50)<1,'live weather drives picture and model: '+tx('livem'));
+self.fetch=async()=>{throw Error('Failed to fetch')};$('live').click();await zz(500);ok(/not available/.test(tx('livem')),tx('livem'));
+$('wx').value='Overcast';$('wx').dispatchEvent(new Event('change'));ok(tw.state.wx=='Overcast'&&!tw.state.wxAuto,'manual weather');$('wx').value='auto';$('wx').dispatchEvent(new Event('change'));ok(tw.state.wxAuto,'back to Auto');
+tw.select({f:47},true);await zz(300);ok(/air handling off/i.test(tx('f-a')),'floor 47: '+['f-t','f-p','f-k','f-c','f-s'].map(tx).join(' | '));tw.select({c:5},true);await zz(300);ok(tx('c-v').includes('ft/min'),'elevator panel');tw.select({f:86},true);await zz(200);ok(/\d/.test(tx('d-v')),'deck panel');
+ok(document.documentElement.scrollWidth<=innerWidth,'no sideways scroll');

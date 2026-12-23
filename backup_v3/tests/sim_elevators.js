@@ -1,0 +1,14 @@
+/* no rider is lost, rides are smooth, service meets common office targets (interval 30 s, 12% of staff in 5 minutes) */
+S.speed=0;const wk='ABCDEFG',all=()=>Object.values(BK).reduce((s,b)=>s+b.wait.length+b.cars.reduce((x,c)=>x+c.riders.length,0),0);
+S.date='2026-12-16';for(const h of[8.8,12.5,17.6]){S.min=h*60;warmLifts();liftSteps(900,.25);ok(LIFT.in-LIFT.done-LIFT.drop-all()==0,h+' h: called = delivered + cleared + waiting + riding ('+LIFT.in+')');const w=[].concat(...[...wk].map(k=>BK[k].waits));w.sort((a,b)=>a-b);const m=w.reduce((a,b)=>a+b,0)/w.length;ok(m<45,h+' h: average wait '+m.toFixed(1)+' s, 90th percentile '+w[Math.floor(w.length*.9)].toFixed(0)+' s');
+const q=Object.values(BK).every(b=>b.cars.every(c=>c.q.every(x=>b.wait.includes(x)))&&b.wait.every(x=>b.cars.some(c=>c.q.includes(x))));ok(q,h+' h: every waiting rider has a car')}
+/* out of service while carrying and assigned */
+BK.B.cars.slice(0,3).forEach(c=>c.out=true);liftSteps(600,.25);ok(BK.B.cars.slice(0,3).every(c=>!c.riders.length&&!c.q.length),'cars taken out of service empty themselves');ok(LIFT.in-LIFT.done-LIFT.drop-all()==0,'still no one lost');BK.B.cars.forEach(c=>c.out=false);
+/* ride comfort: sample a full trip */
+{const c=curve(600,20);let pv=0,pa=0,A=0,J=0,px=0;for(let t=.01;t<c.T;t+=.01){const [x,v]=along(c,t),a=(v-pv)/.01;A=Math.max(A,Math.abs(a));if(t>.03)J=Math.max(J,Math.abs(a-pa)/.01);if(x<px-1e-9)ok(false,'car ran backward');pv=v;pa=a;px=x}ok(A<4.05&&J<6.6,'600 ft trip: '+c.T.toFixed(1)+' s, top acceleration '+A.toFixed(2)+' ft/s2, top jerk '+J.toFixed(1)+' ft/s3');ok(Math.abs(px-600)<.05,'trip ends at the floor')}
+for(const L of[11.8,13,60,240]){const c=curve(L,16.7),[x]=along(c,c.T-1e-6);if(Math.abs(x-L)>.01)ok(false,'short trip '+L)}
+/* up-peak: 12% of the bank's present staff arrive in 5 minutes, for 30 minutes */
+S.min=8.8*60;const at=attend(dayNum());for(const k of wk){const b=BK[k];b.pop=null;spawn(b,0,8.8);const rate=b.pop*at*.12/300;b.wait=[];b.cars.forEach(c=>{c.q=[];c.riders=[]});b.leave=[];b.waits=[];const s0=LIFT.t;let car=0;for(let t=0;t<1800;t+=.25){LIFT.t+=.25;car+=rate*.25;while(car>=1){car--;call(b,1,pick(b,1))}b.cars.forEach(c=>stepCar(c,b,.25))}
+const w=b.waits.reduce((a,x)=>a+x,0)/b.waits.length,iv=1800/b.leave.length;ok(b.wait.length<40&&w<40,'bank '+k+': '+nf(rate*300)+' people in 5 min, average wait '+w.toFixed(0)+' s, lobby interval '+iv.toFixed(0)+' s, '+b.wait.length+' left waiting')}
+/* energy per call used by the yearly model agrees with the car-by-car figure */
+LIFT.in=LIFT.done=LIFT.drop=0;for(const k in BK){const b=BK[k];b.wait=[];b.cars.forEach(c=>{c.q=[];c.riders=[]})}let a=0,m=0;for(const h of[9,12.5,15,17.6,20]){S.min=h*60;warmLifts();const k0=LIFT.kwh;liftSteps(900,.25);a+=(LIFT.kwh-k0)*4+66*.4;m+=elevKW(dayNum(),h)}ok(Math.abs(a/m-1)<.4,'elevator power: cars '+nf(a/5)+' kW, yearly model '+nf(m/5)+' kW');

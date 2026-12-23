@@ -1,0 +1,189 @@
+﻿<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Empire State Building 3D blueprints</title>
+<meta name="claude:search" content="Interactive 3D blueprint model of the Empire State Building as designed in 1930, white line work on blueprint blue. Turn it, cut it at any floor to see the plan traced from the 1930 drawings, slice a vertical section, or pull the setback tiers apart. Also: architectural model viewer, building cutaway, floor plan explorer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0d3066;--deep:#08234d;--ink:#fff;--soft:#c3d8f5;--line:#4f7cb8;--gold:#ffd675}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Josefin Sans",Futura,"Century Gothic",sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,1fr) 370px;height:100vh;height:100dvh}
+#stage{position:relative;overflow:hidden}#view{position:absolute;inset:0}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#head{position:absolute;z-index:1;text-shadow:0 0 6px var(--bg),0 0 3px var(--bg);left:24px;top:20px;pointer-events:none;max-width:min(400px,70%)}
+h1{font-size:clamp(28px,4vw,46px);line-height:1.05;font-weight:600;margin:0 0 6px}
+#head p{margin:0;color:var(--soft)}
+#views{position:absolute;left:24px;bottom:20px;right:24px;display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:3px;min-height:44px;padding:4px 14px;cursor:pointer}
+button:hover{border-color:#fff}button[aria-pressed=true]{background:#fff;color:var(--deep)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+aside{background:var(--deep);padding:20px 22px 28px;overflow-y:auto}
+h2{font-size:21px;line-height:1.2;margin:0 0 4px;font-weight:600}
+section{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)}section:last-child{border:0;margin:0}
+label{display:block}.row{display:flex;justify-content:space-between;gap:10px;margin-top:10px}.row output{color:var(--gold)}
+input[type=range]{width:100%;height:32px;accent-color:var(--gold);margin:0}
+.checks{display:grid;grid-template-columns:1fr 1fr}.checks label{display:flex;align-items:center;gap:8px;min-height:36px}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--gold);flex:none}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:8px 0 0}dt{color:var(--soft)}dd{margin:0;text-align:right}
+.small{color:var(--soft);font-size:14.5px;margin:8px 0 0}
+#plan{width:100%;display:block;margin-top:10px;background:var(--bg)}
+#err{position:absolute;inset:40% 24px auto;display:none}
+@media(max-width:860px){main{display:block;height:auto}#view{position:relative;height:56vh}#head{position:static;padding:14px 16px 0;max-width:none}#views{position:static;padding:10px 16px}aside{overflow:visible}#views{gap:6px}#views button{padding:4px 10px}}
+</style></head><body>
+<main>
+<div id="stage"><div id="head"><h1>Empire State Building</h1><p>3D blueprints, rebuilt from the plans the architects published in 1930 and 1931</p></div>
+<div id="view"><canvas id="cv" role="img" aria-label="3D model of the Empire State Building"></canvas></div>
+<p id="err">This browser could not start 3D graphics.</p>
+<div id="views"></div></div>
+<aside>
+<section><h2 id="fname"></h2><p class="small" id="fnote" style="margin-top:0"></p>
+<label class="row" for="floor"><span>Cut at floor</span><output id="ofloor"></output></label><input type="range" id="floor" min="1" max="87" value="87">
+<svg id="plan" role="img" aria-label="Plan of the selected floor"></svg>
+<dl id="facts"></dl></section>
+<section><h2>Take it apart</h2>
+<label class="row" for="sect"><span>Section cut, from 34th Street</span><output id="osect"></output></label><input type="range" id="sect" min="0" max="100" value="0">
+<label class="row" for="expl"><span>Separate the tiers</span><output id="oexpl"></output></label><input type="range" id="expl" min="0" max="100" value="0"></section>
+<section><h2>Layers</h2><div class="checks" id="layers"></div></section>
+<section><h2>How exact is it?</h2>
+<p class="small">Outlines, columns and core walls come from the June 1930 and January 1931 plans, good to about half a foot. The 185 by 135 ft shaft, 1,050 ft roof and mast levels are published figures.</p>
+<p class="small">Most story heights, the depth of the setbacks at floors 72 and 81, and the position of each lettered elevator bank are assumed. This is a reconstruction, not the original construction documents, and is not for building work.</p>
+<p class="small">Sources: The Architectural Forum, June 1930 to July 1931; New York Landmarks Preservation Commission reports, 1981.</p></section>
+</aside></main>
+<!--THREE-->
+<script>{
+const D=/*MODEL*/null,$=i=>document.getElementById(i),Z=f=>D.levels[f][0],T3=self.THREE;
+const V=(x,y,z)=>[x,z,-y];                              // model (east, north, up) to three.js
+const S={floor:87,sect:0,expl:0,solid:false,on:{walls:1,glass:1,floors:1,columns:1,elev:1,core:1,mast:1}};
+const tierOf=f=>D.tiers.find(t=>t.f0<=f&&f<=t.f1);
+const LAY={walls:'Walls',glass:'Windows',floors:'Floor lines',columns:'Columns',elev:'Elevators',core:'Core walls',mast:'Mast'};
+let draw=()=>{};
+
+/* ---------- floor panel ---------- */
+function panel(){
+  const f=Math.min(S.floor,85),t=tierOf(f),top=S.floor>86,b=t.poly,xs=b.map(p=>p[0]),ys=b.map(p=>p[1]);
+  $('ofloor').textContent=top?'Whole building':S.floor;
+  $('fname').textContent=top?'Whole building':S.floor==86?'86th floor':f==1?'Ground floor':'Floor '+f;
+  $('fnote').textContent=top?'Slide down to cut the model open at any floor.':S.floor==86?'Observatory and main roof, 139 by 87 ft':t.name+'. '+t.note+'.';
+  const F=[];
+  if(top)F.push(['Main roof',"1,050 ft"],['Top of mast','1,250 ft'],['Windows in walls',D.windows.toLocaleString()],['Passenger elevators','58'],['Plan shown','Floor 85']);
+  else{F.push(['Height above street',Math.round(Z(S.floor)).toLocaleString()+' ft'+(D.levels[S.floor][1]=='P'?'':' (interpolated)')]);
+    if(S.floor<86){F.push(['Overall size',Math.round(Math.max(...xs)-Math.min(...xs))+' by '+Math.round(Math.max(...ys)-Math.min(...ys))+' ft'],['Floor area',t.area.toLocaleString()+' sq ft'],['Columns',t.cols.length]);
+      const s=Object.entries(D.served).filter(([k,[a,c]])=>f==1||a<=f&&f<=c).map(e=>e[0]);F.push(['Elevator banks serving',s.join(', ')||'Shuttle from 80'])}}
+  $('facts').innerHTML=F.map(([a,c])=>`<dt>${a}</dt><dd>${c}</dd>`).join('');
+  const x0=Math.min(...xs)-6,x1=Math.max(...xs)+6,y1=Math.max(...ys)+6,w=x1-x0,h=2*y1,k=w/330;
+  const L=(D.traced[D.trace[f]]||[]).map(([a,c,d,e])=>`M${a} ${-c}L${d} ${-e}`).join('');
+  $('plan').setAttribute('viewBox',`${x0} ${-y1} ${w} ${h}`);
+  $('plan').innerHTML=`<path d="M${b.map(p=>p[0]+' '+-p[1]).join('L')}Z" fill="#17427f" stroke="#fff" stroke-width="${2*k}"/><path d="${L}" stroke="#c3d8f5" stroke-width="${.8*k}" fill="none"/>`+
+    D.cars.filter(c=>c[5]<=f&&f<=c[6]).map(c=>`<rect x="${c[1]}" y="${-c[4]}" width="${c[3]-c[1]}" height="${c[4]-c[2]}" fill="none" stroke="#ffd675" stroke-width="${.9*k}"/>`).join('')+
+    t.cols.map(([x,y])=>`<rect x="${x-1.2}" y="${-y-1.2}" width="2.4" height="2.4" fill="#fff"/>`).join('');
+}
+
+/* ---------- 3D ---------- */
+function start3d(){
+  const cv=$('cv'),R=new T3.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});
+  R.setPixelRatio(Math.min(2,devicePixelRatio||1));
+  const sc=new T3.Scene();sc.background=new T3.Color(0x0d3066);
+  const cam=new T3.PerspectiveCamera(28,1,20,12000);
+  sc.add(new T3.HemisphereLight(0xffffff,0x6f86a8,.85));
+  const sun=new T3.DirectionalLight(0xffffff,.6);sun.position.set(700,900,-500);sc.add(sun);
+  const cutF=new T3.Plane(new T3.Vector3(0,-1,0),1e5),cutS=new T3.Plane(new T3.Vector3(0,0,1),1e5);R.clippingPlanes=[cutF,cutS];
+  const MB=T3.MeshBasicMaterial,ML=T3.MeshLambertMaterial,LB=(c,o)=>new T3.LineBasicMaterial({color:c,transparent:true,opacity:o});
+  const m={walls:new ML({color:0x2c66b0,transparent:true,opacity:.34,side:2,depthWrite:false}),roof:new ML({color:0x3f7cc8,transparent:true,opacity:.45,side:2,depthWrite:false}),
+    edge:LB(0xffffff,1),glass:new MB({color:0x9cc9ff,transparent:true,opacity:.55,side:2,depthWrite:false}),metal:new ML({color:0xc9ced6,side:2}),
+    floors:LB(0x8fb8ec,.35),columns:LB(0xc3d8f5,.5),elev:LB(0xffd675,.6),core:LB(0xffffff,.22),mast:new ML({color:0x8fb8ec,transparent:true,opacity:.6,side:2}),
+    slab:new MB({color:0x17427f,side:2,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}),wall3:new ML({color:0xffffff,side:2}),lift:new ML({color:0xffd675,side:2}),col3:new ML({color:0xc3d8f5,side:2})};
+  const geo=a=>{const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(a,3));return g};
+  const quad=(o,a,b,c,d)=>o.push(...a,...b,...c,...a,...c,...d);
+  const mesh=(a,mt)=>{const g=geo(a);g.computeVertexNormals();return new T3.Mesh(g,mt)},lines=(a,mt)=>new T3.LineSegments(geo(a),mt);
+  const L={};for(const k in LAY)L[k]=[];
+  const tiers=[],put=(g,k,o)=>{g.add(o);L[k].push(o);return o};
+  const ring=(o,p,z)=>p.forEach((a,i)=>{const b=p[(i+1)%p.length];o.push(...V(...a,z),...V(...b,z))});
+  const box=(o,x0,y0,x1,y1,z0,z1)=>{const p=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];p.forEach((a,i)=>{const b=p[(i+1)%4];quad(o,V(...a,z0),V(...b,z0),V(...b,z1),V(...a,z1))})};
+  const shells=[];
+  D.tiers.forEach((t,i)=>{
+    const g=new T3.Group();sc.add(g);tiers.push(g);const w=[],r=[],e=[],fl=[],co=[],el=[],cr=[],gl=[],me=[];
+    t.poly.forEach((a,j)=>{const b=t.poly[(j+1)%t.poly.length];quad(w,V(...a,t.z0),V(...b,t.z0),V(...b,t.z1),V(...a,t.z1));e.push(...V(...a,t.z0),...V(...a,t.z1))});
+    ring(e,t.poly,t.z0);ring(e,t.poly,t.z1);t.tris.forEach(q=>q.forEach(p=>r.push(...V(...p,t.z1))));
+    for(let f=t.f0;f<=t.f1;f++){ring(fl,t.poly,Z(f));for(const [a,b,c,d] of D.traced[D.trace[f]]||[])cr.push(...V(a,b,Z(f)+.3),...V(c,d,Z(f)+.3))}
+    const zb=i?t.z0:Z(-2);
+    if(!i){ring(fl,t.poly,Z(-1));ring(fl,t.poly,Z(-2))}
+    t.cols.forEach(([x,y])=>co.push(...V(x,y,zb),...V(x,y,t.z1)));
+    for(const [,x0,y0,x1,y1,a,b] of D.cars){const lo=Math.max(Z(a),zb),hi=Math.min(Z(b)+14,t.z1);if(hi<=lo)continue;
+      const p=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];p.forEach(q=>el.push(...V(...q,lo),...V(...q,hi)));if(Z(b)+14<=t.z1)ring(el,p,hi)}
+    for(const s of D.strips){const f0=Math.max(s.f0,t.f0),f1=Math.min(s.f1,t.f1);if(f1<f0)continue;const n={S:1,P:2,T:3}[s.kind],wd=n*5+(n-1)*.8333,sg=Math.sign(s.off);
+      const pt=(u,d,z)=>'NS'.includes(s.face)?V(u,s.off+sg*d,z):V(s.off+sg*d,u,z),a=s.u-wd/2;
+      quad(me,pt(a-.5,.2,Z(f0)+2),pt(a+wd+.5,.2,Z(f0)+2),pt(a+wd+.5,.2,Z(f1+1)-1),pt(a-.5,.2,Z(f1+1)-1));
+      for(let f=f0;f<=f1;f++)for(let j=0;j<n;j++){const u=a+j*5.8333;quad(gl,pt(u,.7,Z(f)+2.6),pt(u+5,.7,Z(f)+2.6),pt(u+5,.7,Z(f+1)-1.9),pt(u,.7,Z(f+1)-1.9))}}
+    const sh=put(g,'walls',mesh(w,m.walls));sh.userData.t=t;shells.push(sh);put(g,'walls',mesh(r,m.roof));put(g,'walls',lines(e,m.edge));
+    const mt=put(g,'glass',mesh(me,m.metal));mt.userData.solid=1;put(g,'glass',mesh(gl,m.glass));
+    put(g,'floors',lines(fl,m.floors));put(g,'columns',lines(co,m.columns));if(el.length)put(g,'elev',lines(el,m.elev));if(cr.length)put(g,'core',lines(cr,m.core));
+  });
+  const mg=new T3.Group();sc.add(mg);
+  for(const [n,k,d,z0,z1] of D.mast){let g;
+    if(k[0]=='b')g=new T3.BoxGeometry(d[0],z1-z0,d[1]);else g=new T3.CylinderGeometry((k=='cone'?d[1]:d[0])/2,d[0]/2,z1-z0,32);
+    const o=new T3.Mesh(g,m.mast);o.position.set(d[2]||0,(z0+z1)/2,0);put(mg,'mast',o);
+    const e=new T3.LineSegments(new T3.EdgesGeometry(g,30),m.edge);e.position.copy(o.position);put(mg,'mast',e)}
+  {const a=[],q=17.5;for(const x of[1,-1])for(const y of[1,-1])for(const [w,h] of[[7,60],[4,74]])a.push(...V(x*q,y*q,1092),...V(x*(q+w),y*(q+w),1092),...V(x*q,y*q,1092+h));put(mg,'mast',mesh(a,m.mast))}
+  {const a=[],G=700;for(let i=-G;i<=G;i+=100)a.push(-G,-.5,i,G,-.5,i,i,-.5,-G,i,-.5,G);sc.add(lines(a,LB(0x6f9ad6,.28)))}
+
+  /* the cut floor, with walls standing on it */
+  let cutG=null;
+  function cut(){
+    if(cutG){sc.remove(cutG);cutG.traverse(o=>o.geometry&&o.geometry.dispose())}cutG=null;
+    const f=S.floor;cutF.constant=f>86||S.expl?1e5:Z(f)+(f==86?.5:9);mg.visible=f>86||!!S.expl;
+    if(f>85||S.expl)return;
+    const t=tierOf(f),z=Z(f),g=cutG=new T3.Group(),s=[],w=[],c=[],e=[];
+    t.tris.forEach(q=>q.forEach(p=>s.push(...V(...p,z+.2))));g.add(mesh(s,m.slab));
+    if(S.on.core){for(const [a,b,c2,d] of D.traced[D.trace[f]]||[]){const dx=a==c2?.25:0,dy=a==c2?0:.25;box(w,a-dx,b-dy,c2+dx,d+dy,z,z+8)}if(w.length)g.add(mesh(w,m.wall3))}
+    if(S.on.columns){t.cols.forEach(([x,y])=>box(c,x-1.1,y-1.1,x+1.1,y+1.1,z,z+8.5));g.add(mesh(c,m.col3))}
+    if(S.on.elev){D.cars.filter(q=>q[5]<=f&&f<=q[6]).forEach(q=>box(e,q[1]+.4,q[2]+.4,q[3]-.4,q[4]-.4,z,z+6));if(e.length)g.add(mesh(e,m.lift))}
+    sc.add(g);
+  }
+  function apply(){
+    for(const k in LAY)L[k].forEach(o=>o.visible=!!S.on[k]&&!(o.userData.solid&&!S.solid));
+    tiers.forEach((g,i)=>g.position.y=i*S.expl*1.1);mg.position.y=8*S.expl*1.1;
+    cutS.constant=S.sect?100-S.sect*2:1e5;
+    const q=S.solid;m.walls.opacity=q?1:.34;m.walls.color.set(q?0xd8d0bf:0x2c66b0);m.walls.depthWrite=q;m.roof.opacity=q?1:.45;m.roof.color.set(q?0x9c978c:0x3f7cc8);m.roof.depthWrite=q;
+    m.glass.opacity=q?1:.55;m.glass.color.set(q?0x2f4a69:0x9cc9ff);m.glass.depthWrite=q;m.edge.color.set(q?0x4b4a46:0xffffff);m.mast.opacity=q?1:.6;m.mast.color.set(q?0xd3d8df:0x8fb8ec);
+    m.walls.transparent=m.roof.transparent=m.glass.transparent=m.mast.transparent=!q;[m.walls,m.roof,m.glass,m.mast].forEach(x=>x.needsUpdate=true);
+    cut();draw()}
+
+  /* camera: orbit, pan, zoom */
+  const C={a:.62,e:.26,d:3300,x:0,y:600,z:0};let raf=0;
+  draw=()=>{raf=raf||requestAnimationFrame(()=>{raf=0;const c=Math.cos(C.e);cam.position.set(C.x+C.d*c*Math.cos(C.a),C.y+C.d*Math.sin(C.e),C.z-C.d*c*Math.sin(C.a));cam.lookAt(C.x,C.y,C.z);R.render(sc,cam)})};
+  const fit=h=>h/(2*Math.tan(14*Math.PI/180))*Math.max(1,.62/cam.aspect);
+  const X=()=>S.expl*8.8;                               // extra height when the tiers are apart
+  const VW={'Corner':()=>({a:.62,e:.26,d:fit(1580+X()),y:575+X()/2}),'Fifth Avenue':()=>({a:0,e:.02,d:fit(1500+X()),y:590+X()/2}),'34th Street':()=>({a:Math.PI/2,e:.02,d:fit(1500+X()),y:590+X()/2}),
+    'Above':()=>{const y=S.floor>86?1050:Z(S.floor),t=tierOf(Math.min(S.floor,85)),w=S.floor>86?430:Math.max(...t.poly.map(p=>p[0]))*2;return{a:-Math.PI/2,e:1.5607,d:Math.max(w*1.1/cam.aspect,w*.62)/(2*Math.tan(14*Math.PI/180))+(S.floor>86?1050:0),y:S.floor>86?0:y}},'Mast':()=>({a:.62,e:.12,d:fit(330),y:1130+X()})};
+  const go=k=>{Object.assign(C,{x:0,z:0},VW[k]());draw()};
+  $('views').innerHTML=Object.keys(VW).map(k=>`<button data-v="${k}">${k}</button>`).join('')+'<button id="solid" aria-pressed="false">Stone and glass</button>';
+  $('views').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id=='solid'){S.solid=!S.solid;b.setAttribute('aria-pressed',S.solid);apply()}else go(b.dataset.v)};
+  const P=new Map();let gap=0;
+  const pan=(dx,dy)=>{const k=C.d*2*Math.tan(14*Math.PI/180)/cv.clientHeight,s=Math.sin(C.e);C.x+=k*dx*Math.sin(C.a);C.z+=k*dx*Math.cos(C.a);
+    C.y+=k*dy*Math.cos(C.e);C.x-=k*dy*s*Math.cos(C.a);C.z+=k*dy*s*Math.sin(C.a)};
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);gap=0});
+  cv.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];P.set(e.pointerId,[e.clientX,e.clientY]);
+    if(P.size==2){const [a,b]=[...P.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)C.d*=gap/g;gap=g;pan(dx/2,dy/2)}
+    else if(e.buttons&2||e.shiftKey)pan(dx,dy);else{C.a-=dx*.006;C.e=Math.max(-.2,Math.min(1.5607,C.e+dy*.006))}
+    C.d=Math.max(120,Math.min(9000,C.d));draw()});
+  for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{P.delete(e.pointerId);gap=0});
+  cv.addEventListener('wheel',e=>{e.preventDefault();C.d=Math.max(120,Math.min(9000,C.d*Math.exp(e.deltaY*.001)));draw()},{passive:false});
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
+  let first=true;const ro=new ResizeObserver(()=>{const w=$('view').clientWidth,h=$('view').clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(first){first=false;go('Corner')}draw()});ro.observe($('view'));
+  return{apply,spread:()=>{Object.assign(C,{x:0,z:0,d:fit(1580+X()),y:575+X()/2})},look:f=>{if(f<=86){C.y=Z(f);C.x=C.z=0;C.e=Math.max(C.e,.75);C.d=Math.min(C.d,1500)}else go('Corner')}};
+}
+
+let G=null;
+function sync(){$('floor').value=S.floor;$('sect').value=S.sect;$('expl').value=S.expl;$('osect').textContent=S.sect?Math.round(S.sect*2)+' ft in':'Off';$('oexpl').textContent=S.expl?S.expl+'%':'Off';panel();G&&G.apply()}
+$('layers').innerHTML=Object.entries(LAY).map(([k,t])=>`<label><input type="checkbox" id="l-${k}" checked>${t}</label>`).join('');
+$('layers').onchange=e=>{S.on[e.target.id.slice(2)]=e.target.checked?1:0;sync()};
+$('floor').oninput=e=>{S.floor=+e.target.value;S.expl=0;G&&G.look(S.floor);sync()};
+$('sect').oninput=e=>{S.sect=+e.target.value;sync()};
+$('expl').oninput=e=>{S.expl=+e.target.value;if(S.expl&&S.floor<87)S.floor=87;G&&G.spread();sync()};
+try{G=start3d()}catch(e){console.error(e);$('err').style.display='block'}
+const boot=d=>{if(d&&d.S){Object.assign(S,d.S);for(const k in LAY)$('l-'+k).checked=!!S.on[k];const b=$('solid');b&&b.setAttribute('aria-pressed',S.solid)}
+  else if(/^#floor-\d+$/.test(location.hash))S.floor=Math.max(1,Math.min(87,+location.hash.slice(7)));
+  if(G&&S.floor<87)setTimeout(()=>{G.look(S.floor);draw()},60);sync()};
+const h=self.claude?.hot;h?.snapshot?.(()=>({S}));h?.ready?h.ready(boot):boot(h?.data);
+}</script></body></html>

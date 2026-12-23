@@ -1,0 +1,40 @@
+newmtl WALLS
+Kd 0.82 0.79 0.72
+d 1.0
+
+newmtl ROOFS
+Kd 0.55 0.54 0.52
+d 1.0
+
+newmtl FLOORS
+Kd 0.70 0.70 0.70
+d 1.0
+
+newmtl COLUMNS
+Kd 0.25 0.35 0.55
+d 1.0
+
+newmtl BASEMENT_WALLS
+Kd 0.50 0.50 0.50
+d 1.0
+
+newmtl ELEVATOR_SHAFTS
+Kd 0.95 0.75 0.30
+d 1.0
+
+newmtl CORE_WALLS_TRACED
+Kd 0.60 0.75 0.85
+d 1.0
+
+newmtl METAL_STRIPS
+Kd 0.75 0.77 0.80
+d 1.0
+
+newmtl WINDOWS
+Kd 0.25 0.38 0.52
+d 1.0
+
+newmtl MAST
+Kd 0.80 0.82 0.85
+d 1.0
+

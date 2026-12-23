@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Empire State Building digital twin</title>
+<meta name="claude:search" content="Interactive 3D digital twin of the Empire State Building. Orbit a detailed limestone and glass model by day or night, open or walk any floor, see the steel frame and moving elevators, and color floors by temperature, people, power or air. Building readings are simulated until a CSV is loaded. Also: building simulator, BIM viewer, smart building dashboard, elevator simulation.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dddbd6,#232120);--card:light-dark(#efeeeb,#302d2b);--ink:light-dark(#1f1b19,#f1eeea);--soft:light-dark(#57504b,#bdb5ad);--line:light-dark(#b9b4ac,#57504a);--red:light-dark(#8a1c2a,#f08b8f);--on:light-dark(#fff,#2a0c10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Jost,Futura,"Century Gothic",sans-serif;overflow-x:clip}
+main{display:grid;grid-template:minmax(0,1fr) auto/84px minmax(0,1fr) 372px;height:100%}
+#stack{grid-area:1/1/3/2;display:flex;flex-direction:column;padding:10px 8px;gap:6px;font-size:13px;text-align:center}
+#stack canvas{flex:1;width:100%;min-height:0;cursor:pointer;touch-action:none}
+#stage{grid-area:1/2;position:relative;overflow:hidden;background:#8fa3b5}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}#cv:active{cursor:grabbing}
+#time{grid-area:2/2;padding:8px 14px 10px;display:grid;gap:4px}
+aside{position:relative;grid-area:1/3/3/4;overflow-y:auto;padding:16px 18px 24px}
+h1{font-size:32px;line-height:1.05;font-weight:600;margin:0}
+h2{font-size:23px;line-height:1.15;font-weight:600;margin:0}h3{font-size:17px;font-weight:600;margin:20px 0 6px}
+p{margin:6px 0}.s{color:var(--soft);font-size:14.5px}
+button,select,input[type=number],input[type=date],.file{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;min-height:40px;padding:4px 11px}
+button,.file{cursor:pointer}button:hover,.file:hover{border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--on)}
+:focus-visible,.file:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.over{position:absolute;left:12px;right:12px;pointer-events:none}.over>*{pointer-events:auto}
+#modes{top:12px}#views{bottom:12px}
+#hud{position:absolute;left:12px;bottom:64px;background:var(--bg);padding:8px 12px;border-radius:4px;display:none}
+#tag{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:3px 9px;border-radius:3px;font-size:14px;display:none;white-space:nowrap}
+input[type=range]{width:100%;height:30px;margin:0;accent-color:var(--red)}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--red);margin:0}
+#tl{position:relative;height:46px}#tl svg{position:absolute;inset:0;width:100%;height:100%;border-radius:3px}
+#tl input{position:absolute;inset:0;height:100%;opacity:0;cursor:ew-resize}#tl:focus-within{outline:3px solid var(--red)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:8px 0}dt{color:var(--soft)}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:14px 0}.big b{display:block;font-size:29px;line-height:1.1;font-weight:500;font-variant-numeric:tabular-nums}.big span{font-size:14.5px;color:var(--soft)}
+.al{display:block;width:100%;text-align:left;margin-top:6px}
+.lay{display:grid;grid-template-columns:1fr 1fr}.lay label{display:flex;gap:8px;align-items:center;min-height:36px}
+.lab{display:flex;justify-content:space-between;margin-top:8px}
+#plan{width:100%;display:block;background:var(--card);margin-top:10px;border-radius:3px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}.file{display:inline-flex;align-items:center}
+code{font-size:14px;overflow-wrap:anywhere}
+:root{--sim:light-dark(#257de0,#338ced);--rep:light-dark(#c9541a,#e76624)}
+.ch{position:relative;background:var(--card);border-radius:3px;margin-top:8px}.ch svg{display:block;width:100%;height:auto;outline-offset:2px}.ch text{fill:var(--soft);font-size:12px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:4px 9px;border-radius:3px;font-size:13.5px;line-height:1.35;display:none;white-space:nowrap;z-index:2}.tip b{font-weight:600}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14.5px;margin:8px 0 0}.key span::before{content:"";display:inline-block;width:16px;height:0;border-top:2.5px solid var(--c);margin-right:6px;vertical-align:middle}
+.use{display:grid;grid-template-columns:auto 1fr auto;gap:5px 10px;align-items:center;font-size:14.5px;margin-top:6px}.use i{display:block;height:11px;background:var(--sim);border-radius:0 4px 4px 0;min-width:2px}.use b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+details{margin-top:18px}summary{cursor:pointer;font-size:17px;font-weight:600;min-height:32px}table{border-collapse:collapse;width:100%;font-size:14.5px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:3px 4px;border-bottom:1px solid var(--line);font-weight:400}th:first-child,td:first-child{text-align:left}thead th{color:var(--soft)}
+@media(max-width:940px){html,body{height:auto}main{display:grid;grid-template:64vh auto auto/60px minmax(0,1fr);height:auto}#stack{grid-area:1/1}#stage{grid-area:1/2}#time{grid-area:2/1/3/3}aside{grid-area:3/1/4/3;overflow:visible}button{padding:4px 8px}#views{overflow-x:auto;flex-wrap:nowrap}#views button{flex:none}}
+</style></head><body>
+<main>
+<div id="stack"><span id="smax"></span><canvas id="sc" role="img" aria-label="Floors 1 to 85 colored by the chosen reading. Use the Go to floor box to pick one by keyboard."></canvas><span id="smin"></span></div>
+<div id="stage"><canvas id="cv" role="img" aria-label="3D model of the Empire State Building"></canvas>
+<div class="over row" id="modes"></div><div id="tag"></div>
+<div id="hud"><span id="hudt"></span> <button id="leave">Leave floor</button></div>
+<div class="over row" id="views"></div></div>
+<div id="time"><div class="row"><b id="clock" style="font-weight:600;font-size:20px;min-width:92px"></b><input type="date" id="date" aria-label="Date"><button id="now">New York now</button><select id="speed" aria-label="Clock speed"><option value="0">Paused</option><option value="1">1×</option><option value="10" selected>10×</option><option value="60">60×</option><option value="600">600×</option></select><span class="s" id="sun"></span></div>
+<div id="tl"><svg id="tls" preserveAspectRatio="none" viewBox="0 0 1440 46" aria-hidden="true"></svg><input type="range" id="tod" min="0" max="1439" aria-label="Time of day"></div></div>
+<aside>
+<h1>Empire State Building</h1><p class="s" id="src"></p>
+<div class="row"><label for="goto">Go to floor</label><input type="number" id="goto" min="1" max="86" style="width:80px"><button id="home">Whole building</button></div>
+<div id="info" style="margin-top:18px"></div>
+<details id="chk"><summary>Checked against the real building</summary>
+<p class="s">The owner reports this building's energy use to New York City every year. This runs a full simulated year with that year's recorded weather and compares the two.</p>
+<div class="row"><label for="chy">Year</label><select id="chy"><option value="2025">2025, not used for tuning</option><option value="2024">2024, used for tuning</option></select></div>
+<div id="chr" role="status"></div></details>
+<h3>Take it apart</h3>
+<label class="lab" for="sect"><span>Slice from 34th Street</span><output id="osect"></output></label><input type="range" id="sect" min="0" max="195" value="0">
+<label class="lab" for="expl"><span>Separate the tiers</span><output id="oexpl"></output></label><input type="range" id="expl" min="0" max="100" value="0">
+<h3>Layers</h3><div class="lay" id="layers"></div><p class="s">The city steps aside in X-ray, Readings and slices.</p>
+<label class="lab" for="lights"><span>Tower lights at night</span><select id="lights"></select></label>
+<label class="lab" for="wx"><span>Weather</span><select id="wx"></select></label>
+<div class="row" style="margin-top:8px"><button id="live">Get live weather</button></div><p class="s" id="livem" role="status">Asks the National Weather Service for the latest Central Park reading and sets the clock to New York now. Needs internet.</p>
+<label class="lab" for="ql"><span>Image detail</span><select id="ql"></select></label>
+<h3>Connect real readings</h3>
+<p class="s">Load a CSV and those floors switch from simulated to measured values. Columns: <code>floor,temp_f,co2_ppm,power_kw,people</code>. Leave a cell blank to keep it simulated.</p>
+<div class="row"><label class="file">Load CSV<input type="file" id="csv" accept=".csv,text/csv"></label><button id="clr">Clear</button></div><p class="s" id="csvm" role="status"></p>
+<h3>What is real here</h3>
+<p class="s">Measured from the 1930-31 published plans: outlines, columns, core walls, window bays, main heights. Accuracy is about half a foot.</p>
+<p class="s">Recorded: monthly electricity and yearly steam the owner reported to New York City, observatory attendance, and hourly weather for 2021, 2024 and 2025 (ERA5, from Open-Meteo). Other dates use made-up weather that fits Central Park's 1991-2020 averages.</p>
+<p class="s">Calculated: temperature, air, power and steam come from a heat and air balance of every floor, using the model's own walls, windows, sun angles and wind. Lights, equipment, base load, air leakage and radiator output were tuned to the 2024 report. The split between uses and the hourly peaks are not published, so those are estimates.</p>
+<p class="s">Simulated: people and elevator riders. Staff numbers come from leased space at about 185 sq ft a desk and typical hybrid-week attendance. Elevators group riders by destination, as the building's own system does, but the cars and banks are from 1930 and the speeds are assumed.</p>
+<p class="s">Assumed: most story heights, the setbacks at floors 72 and 81, where each lettered elevator bank sits, beam layout, storefronts and most interior finishes.</p>
+<p class="s">City data: surrounding building shapes, setbacks, heights and years built, sidewalks, street layout and trees come from New York City open data. Their facades, colors and windows are generated to suit the year each was built. The far skyline, shorelines and hills are real shapes too, from OpenStreetMap, the US Census and public elevation data.</p>
+<p class="s">From the landmark reports and photographs: lobby marbles, relief, ceiling theme, entrance piers and lettering, the round mast and the floodlit tiers. Lobby height, room positions and the drawing of the ornament are approximate.</p>
+<p class="s">Illustrative: office layouts, furniture, traffic, people, shops, street lamps, rooftop equipment, water tanks, antenna parts, and low houses in the distance. Nearby ground is drawn flat.</p>
+<p class="s">Credits: © OpenStreetMap contributors; City of New York; US Census Bureau; AWS Terrain Tiles; ERA5 data through Open-Meteo, CC BY 4.0; National Weather Service; Poly Haven.</p>
+<p class="s">Nothing here is connected to the actual building. Not for engineering or life-safety use.</p>
+</aside></main>
+<!--THREE-->
+<script>{

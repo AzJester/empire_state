@@ -1,0 +1,266 @@
+{
+ "source": "NYC Open Data, Local Law 84 energy benchmarking, property 4398177 (ESRT - Empire State Building)",
+ "urls": [
+  "https://data.cityofnewyork.us/resource/fvp3-gcb2.json?property_id=4398177&$limit=500",
+  "https://data.cityofnewyork.us/resource/5zyy-y8am.json?property_id=4398177&$limit=50",
+  "https://data.cityofnewyork.us/resource/wcm8-aq5w.json?$q=ESRT%20-%20Empire%20State&$limit=5",
+  "https://data.cityofnewyork.us/resource/usc3-8zwd.json?$q=ESRT%20-%20Empire%20State&$limit=5",
+  "https://data.cityofnewyork.us/resource/7x5e-2fxh.json?$q=ESRT%20-%20Empire%20State&$limit=5"
+ ],
+ "monthly": {
+  "2018": {
+   "electricity_gwh": [
+    2.9424,
+    2.7031,
+    3.1047,
+    2.9497,
+    3.4347,
+    3.5711,
+    4.0054,
+    4.1001,
+    3.3702,
+    3.1774,
+    2.9547,
+    2.909
+   ],
+   "steam_mmbtu": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "2019": {
+   "electricity_gwh": [
+    2.9865,
+    2.8206,
+    2.827,
+    2.87,
+    3.0617,
+    3.3545,
+    3.85,
+    3.6605,
+    3.9424,
+    3.9054,
+    3.4986,
+    3.2296
+   ],
+   "steam_mmbtu": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "2020": {
+   "electricity_gwh": [
+    2.6628,
+    2.3479,
+    2.0068,
+    1.6368,
+    1.955,
+    2.1558,
+    2.9371,
+    2.919,
+    2.4212,
+    2.2536,
+    2.206,
+    2.2579
+   ],
+   "steam_mmbtu": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "2021": {
+   "electricity_gwh": [
+    2.225,
+    1.8809,
+    2.0738,
+    1.9516,
+    2.2013,
+    2.6557,
+    2.9685,
+    2.8657,
+    2.6034,
+    2.3832,
+    2.1379,
+    2.2855
+   ],
+   "steam_mmbtu": [
+    14657.3,
+    13278.8,
+    9255.8,
+    4104.9,
+    1153.9,
+    65.7,
+    30.0,
+    11.9,
+    47.6,
+    1354.4,
+    6311.1,
+    12368.9
+   ]
+  },
+  "2023": {
+   "electricity_gwh": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "steam_mmbtu": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "2024": {
+   "electricity_gwh": [
+    2.2511,
+    2.1434,
+    2.315,
+    2.2768,
+    2.499,
+    2.9467,
+    3.2597,
+    3.1132,
+    2.7153,
+    2.6328,
+    2.3255,
+    2.3701
+   ],
+   "steam_mmbtu": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  "2025": {
+   "electricity_gwh": [
+    2.3679,
+    2.1435,
+    2.3835,
+    2.3698,
+    2.544,
+    2.8943,
+    3.2981,
+    3.1378,
+    2.6836,
+    2.4812,
+    2.3287,
+    2.3208
+   ],
+   "steam_mmbtu": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ "annual": {
+  "2019": {
+   "electricity_gwh": 40.008,
+   "steam_mmbtu": 89389,
+   "site_eui_kbtu_ft2": 80.6,
+   "gross_area_ft2": 2851447.0
+  },
+  "2020": {
+   "electricity_gwh": null,
+   "steam_mmbtu": 72148,
+   "site_eui_kbtu_ft2": 58.9,
+   "gross_area_ft2": null
+  },
+  "2021": {
+   "electricity_gwh": 28.234,
+   "steam_mmbtu": 62640,
+   "site_eui_kbtu_ft2": 56.0,
+   "gross_area_ft2": 2852257.0
+  },
+  "2022": {
+   "electricity_gwh": 30.009,
+   "steam_mmbtu": 80721,
+   "site_eui_kbtu_ft2": 64.4,
+   "gross_area_ft2": 2852257.0
+  },
+  "2023": {
+   "electricity_gwh": 29.346,
+   "steam_mmbtu": 68488,
+   "site_eui_kbtu_ft2": 59.4,
+   "gross_area_ft2": 2852257.0
+  },
+  "2024": {
+   "electricity_gwh": 30.85,
+   "steam_mmbtu": 64363,
+   "site_eui_kbtu_ft2": 61.4,
+   "gross_area_ft2": 2852257.0
+  },
+  "2025": {
+   "electricity_gwh": 30.955,
+   "steam_mmbtu": 60891,
+   "site_eui_kbtu_ft2": 59.9,
+   "gross_area_ft2": 2852257.0
+  }
+ }
+}
