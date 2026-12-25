@@ -22,7 +22,7 @@ Nobody publishes readings from the 86th floor. These are **assumed**, from stand
 | Wind on the deck | From the forecast wind at 591 ft (328 ft for recorded dates), raised to 1,050 ft by the .2 power of height. With only a street reading, the .25 power from 33 ft. The parapet and fence give shelter that is not counted |
 | Temperature on the deck | Street temperature less 3.6 °F per 1,000 ft |
 | Feels like | National Weather Service wind chill and heat index formulas |
-| Cloud base | Measured by the station when it reports one. Otherwise 227 ft for each degree between temperature and dew point, when low cloud covers 60% of the sky |
+| Cloud base | Measured by the station when it reports one. Otherwise estimated, and the page says so: 227 ft for each degree between temperature and dew point, when low cloud covers 60% of the sky |
 | Visibility | From the station or the forecast. The station stops at 10 miles, so the forecast is used beyond that. For recorded dates, estimated from rain, snow and humidity |
 | View rating | No view with the cloud base under 1,110 ft; then by visibility: under 1 mile poor, 4 limited, 9 fair, 15 good, above that excellent |
 | Best hour | A score for view, rain, wind, cold or heat, and light near sunset, from 9 AM to 10 PM. The weights are this project's own |
