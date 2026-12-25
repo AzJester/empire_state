@@ -11,6 +11,25 @@ Every input is marked **published** (someone else's figure), **tuned** (adjusted
 
 `fetch_data.py` downloads both again. It sends no personal information.
 
+The page also fetches a forecast and recorded weather (Open-Meteo) and the latest station report and alerts (National Weather Service). See `twin/16_forecast.js`. Weather for 2021, 2024 and 2025 always comes from the file above, so the checked energy figures do not change.
+
+## Weather at the deck, and the view
+
+Nobody publishes readings from the 86th floor. These are **assumed**, from standard rules of thumb:
+
+| Figure | How it is worked out |
+|---|---|
+| Wind on the deck | From the forecast wind at 591 ft (328 ft for recorded dates), raised to 1,050 ft by the .2 power of height. With only a street reading, the .25 power from 33 ft. The parapet and fence give shelter that is not counted |
+| Temperature on the deck | Street temperature less 3.6 °F per 1,000 ft |
+| Feels like | National Weather Service wind chill and heat index formulas |
+| Cloud base | Measured by the station when it reports one. Otherwise 227 ft for each degree between temperature and dew point, when low cloud covers 60% of the sky |
+| Visibility | From the station or the forecast. The station stops at 10 miles, so the forecast is used beyond that. For recorded dates, estimated from rain, snow and humidity |
+| View rating | No view with the cloud base under 1,110 ft; then by visibility: under 1 mile poor, 4 limited, 9 fair, 15 good, above that excellent |
+| Best hour | A score for view, rain, wind, cold or heat, and light near sunset, from 9 AM to 10 PM. The weights are this project's own |
+| Auto tower lights | The building's customary colors for holidays, white otherwise. The real choice changes most nights and is not fetched |
+
+Sun and moon positions are good to a small fraction of a degree. Lightning strikes at random times and places while the weather is a thunderstorm.
+
 ## Published
 
 | Input | Value | Source |

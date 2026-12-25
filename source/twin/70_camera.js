@@ -36,7 +36,7 @@
   /* zoom by exp(z): move closer until just outside the walls, then narrow the lens; out is the reverse. Indoors only the lens changes */
   function zoomBy(z){if(walking){W.fov=clamp(W.fov*Math.exp(-z),14,80);return}const near=S.open?110:330;fly=null;if(z>0){const d=Math.max(Math.min(C.d,near),C.d*Math.exp(-z)),r=z-Math.log(C.d/d);C.d=d;if(r>1e-6)C.fov=clamp(C.fov*Math.exp(-r),2.5,F0)}else{const v=Math.min(F0,C.fov*Math.exp(-z)),r=-z-Math.log(v/C.fov);C.fov=v;if(r>1e-6)C.d=Math.min(14000,C.d*Math.exp(r))}}
   function place(){
-    if(walking){cam.fov=W.fov;cam.near=.4;cam.position.set(W.x,Z(W.f)+5.6,-W.y);cam.lookAt(W.x+Math.cos(W.a)*Math.cos(W.e),Z(W.f)+5.6+Math.sin(W.e),-W.y-Math.sin(W.a)*Math.cos(W.e));sc.fog.near=0;sc.fog.far=WX[S.wx].vis}
+    if(walking){cam.fov=W.fov;cam.near=.4;cam.position.set(W.x,Z(W.f)+5.6,-W.y);cam.lookAt(W.x+Math.cos(W.a)*Math.cos(W.e),Z(W.f)+5.6+Math.sin(W.e),-W.y-Math.sin(W.a)*Math.cos(W.e));sc.fog.near=W.f==86?0:210;sc.fog.far=WX[S.wx].vis}
     else{const c=Math.cos(C.e);cam.fov=C.fov;cam.near=clamp(C.d*.02,1,40);const px=C.x+C.d*c*Math.cos(C.a),pz=C.z-C.d*c*Math.sin(C.a),py=Math.max(5,C.y+C.d*Math.sin(C.e));let h=0;const m_=py<60?2:18;if(city.visible)for(const [u,w] of[[0,0],[m_,0],[-m_,0],[0,m_],[0,-m_]]){const z=roofAt(px+u,-pz+w);if(z&&z+14>py)h=Math.max(h,z+14-py)}lift+=(h-lift)*(still||!first&&!fly&&lift==0&&h>200?1:.14);if(h==0&&lift<.05)lift=0;cam.position.set(px,py+lift,pz);cam.lookAt(C.x,C.y,C.z);sc.fog.near=C.d*.8;sc.fog.far=WX[S.wx].vis;if(U.dark.value){sc.fog.near=C.d+500;sc.fog.far=2500}}
     
     cam.updateProjectionMatrix();sky.position.copy(cam.position)}
@@ -55,8 +55,19 @@
   const blocked=(x,y)=>{const u=room&&room.userData;if(!u)return true;if(u.poly&&[[2.9,0],[-2.9,0],[0,2.9],[0,-2.9]].some(([a,b])=>!inside(x+a,y+b,u.poly)))return true;if(u.walk&&!u.walk.some(r=>x>r[0]&&x<r[2]&&y>r[1]&&y<r[3]))return true;return u.solid.some(r=>x>r[0]-1&&x<r[2]+1&&y>r[1]-1&&y<r[3]+1)};
   /* start in clear space: spiral out from the wished-for spot */
   const unstick=()=>{const x=W.x,y=W.y;for(let i=0;i<900&&blocked(W.x,W.y);i++){const a=i*2.4,r=Math.sqrt(i)*1.1;W.x=x+Math.cos(a)*r;W.y=y+Math.sin(a)*r}};
+  /* on the deck, step to a clear spot at the parapet on the side that faces a point, and look at it */
+  function deckLook(tx,ty,tz=700,fov=60){const l=Math.hypot(tx,ty)||1,dx=tx/l,dy=ty/l,r=Math.min(64.9/Math.max(1e-6,Math.abs(dx)),39/Math.max(1e-6,Math.abs(dy))),x0=clamp(dx*r,-64.9,64.9),y0=clamp(dy*r,-39,39),side=Math.abs(Math.abs(x0)-64.9)<.01,u=room&&room.userData||{};let best=null;
+    const near=[...(u.ppl||[]).map(p=>[p.x,p.y]),...(u.solid||[]).map(q=>[(q[0]+q[2])/2,(q[1]+q[3])/2])];
+    for(let i=-15;i<=15;i++){const x=side?x0:clamp(x0+i*2,-62,62),y=side?clamp(y0+i*2,-36,36):y0;if(blocked(x,y))continue;const d=near.reduce((m,[a,b])=>Math.min(m,Math.hypot(a-x,b-y)),9),s=Math.min(d,5)-Math.abs(i)*.09;if(!best||s>best.s)best={s,x,y}}
+    if(best){W.x=best.x;W.y=best.y}else{W.x=x0;W.y=y0;unstick()}W.a=Math.atan2(ty-W.y,tx-W.x);W.e=clamp(Math.atan2(tz-Z(86)-5.6,Math.hypot(tx-W.x,ty-W.y)),-1,.4);W.fov=fov;W.vf=W.vr=0}
+  /* a point in model feet on the stage, in page pixels; null when it is behind the eye */
+  const pj=new T.Vector3();const project=(x,y,z)=>{pj.set(x,z,-y).applyMatrix4(cam.matrixWorldInverse);if(pj.z>-2)return null;pj.applyMatrix4(cam.projectionMatrix);return[(pj.x+1)/2*cv.clientWidth,(1-pj.y)/2*cv.clientHeight]};
+  /* is there a clear line from the eye to a point? Roofs and the tower itself get in the way */
+  function clearLine(x,y,z){const p=cam.position,x0=p.x,y0=-p.z,z0=p.y,l=Math.hypot(x-x0,y-y0),deck=walking&&W.f==86;
+    if(deck){const t=[];for(const [a,b,h] of[[x0,x-x0,43],[y0,y-y0,31]]){const u=(-h-a)/(b||1e-6),v=(h-a)/(b||1e-6);t.push([Math.min(u,v),Math.max(u,v)])}const a=Math.max(t[0][0],t[1][0],0),b=Math.min(t[0][1],t[1][1]);if(a<b)return false}
+    for(let d=deck?150:40;d<l-170;d+=clamp(d*.02,45,140)){const k=d/l,h=roofAt(x0+(x-x0)*k,y0+(y-y0)*k);if(h&&h>z0+(z-z0)*k+4)return false}return true}
   const go=(f,r)=>{const nx=W.x+Math.cos(W.a)*f+Math.sin(W.a)*r,ny=W.y+Math.sin(W.a)*f-Math.cos(W.a)*r;if(!blocked(nx,W.y))W.x=nx;if(!blocked(W.x,ny))W.y=ny};
-  const goView=k=>{const w=VW[k]();if(w.walk){S.open=false;S.expl=S.sect=0;S.mode='stone';S.sel={f:w.walk};walk(w.walk);sync();info()}else{if(w.pre)w.pre();delete w.pre;to(w)}};
+  const goView=k=>{const w=VW[k]();if(!w.walk&&walking){walking=false;S.sel=null;sync();info()}if(w.walk){S.open=false;S.expl=S.sect=0;S.mode='stone';S.sel={f:w.walk};walk(w.walk);if(w.walk==86)deckLook(-60,-9000,1450,68);sync();info()}else{if(w.pre)w.pre();delete w.pre;to(w)}};
   const ptr=new Map();let gap=0,moved=0;
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);gap=0;moved=0;fly=null});
   cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p){hover(e);return}const dx=e.clientX-p[0],dy=e.clientY-p[1];moved+=Math.abs(dx)+Math.abs(dy);ptr.set(e.pointerId,[e.clientX,e.clientY]);$('tag').style.display='none';
@@ -84,10 +95,10 @@
     if(lifts.visible)moveCars();if(city.visible&&S.speed&&!still)moveAutos(dt);beacon.visible=U.night.value>.3&&(still||performance.now()%1600<800);
     U.t.value+=dt;light();if(street()!=aimed&&!walking)aim();const mv=street()&&q>0&&city.visible&&!walking;if(autos[0].castShadow!=mv){for(const o of[...autos,folkO])o.castShadow=mv;R.shadowMap.needsUpdate=true}if(mv&&S.speed&&++sf%[9,5,2][q]==0)R.shadowMap.needsUpdate=true;
     const cf=S.open&&!walking&&S.sel&&S.sel.f&&!S.expl;if(cf){m.walk.color.set(0x4d4a46);m.ground.color.set(0x57585a);m.slab.color.set(0x77726a);if(sun.intensity!=sunL)sunB=sun.intensity;sun.intensity=sunL=sunB*.62}else if(sunL!=null){if(sun.intensity==sunL)sun.intensity=sunB;sunL=null;light(true)}
-    place();if(fixed)placeFixed();pp_lod();inTone();if(walking){const o=W.f==86,n=U.night.value;IU.uHm.value=o?1:.1;hemi.intensity=.16*(1-n)+.03;hemi.color.copy(U.top.value).lerp(new T.Color(1,1,1),.45);hemi.groundColor.set(0x8a8278);m.stone.envMapIntensity=.8;mP.envMapIntensity=o?.9:.04;mI.envMapIntensity=o?.8:0;floorMirror()}else IU.uHm.value=1;rainM.uniforms.c.value.copy(cam.position);R.info.reset();
+    place();if(fixed)placeFixed();pp_lod();inTone();if(walking){const o=W.f==86,n=U.night.value;IU.uHm.value=o?1:.1;IU.uSn.value=o?now.lie:0;hemi.intensity=.16*(1-n)+.03;hemi.color.copy(U.top.value).lerp(new T.Color(1,1,1),.45);hemi.groundColor.set(0x8a8278);m.stone.envMapIntensity=.8;mP.envMapIntensity=o?.9:.04;mI.envMapIntensity=o?.8:0;floorMirror()}else IU.uHm.value=1;rainM.uniforms.c.value.copy(cam.position);R.info.reset();
     /* the tower above cannot be seen from the lobby */
     if(walking&&W.f==1&&!R.shadowMap.needsUpdate)hidden([...tiers.filter((g,i)=>D.tiers[i]!=tierOf(1)),mg],()=>draw(dt));else draw(dt);pace(dt)}
   moveCars();moveAutos(0);
-  return{zoom:z=>{zq+=z},hold:v=>{zh=v},lens:()=>walking?W.fov:C.fov,apply,paint,light,frame,focus,walk,leave,view:goView,room:()=>room,roofAt,views:Object.keys(VW),setQ:()=>{q=S.q=='auto'?q:+S.q;size();aerial()},quality:()=>q,aerial,aerialReady:()=>aerOk,fix,fixed:()=>fixed,pose,gpu,buildings:nB,traffic:()=>veh.map(c=>({x:c.p[0],y:c.p[1],v:c.v,seg:c.s.i*8+c.ln,t:c.t,len:LEN[c.k],w:c.s.w,name:c.s.name})),keys,cam:C,walker:W,info:()=>R.info.render}
+  return{air:()=>now,project,clearLine,deckLook,settle:()=>{if(blocked(W.x,W.y))unstick()},fly:v=>to(v),where:()=>cam.position,zoom:z=>{zq+=z},hold:v=>{zh=v},lens:()=>walking?W.fov:C.fov,apply,paint,light,frame,focus,walk,leave,view:goView,room:()=>room,roofAt,views:Object.keys(VW),setQ:()=>{q=S.q=='auto'?q:+S.q;size();aerial()},quality:()=>q,aerial,aerialReady:()=>aerOk,fix,fixed:()=>fixed,pose,gpu,buildings:nB,traffic:()=>veh.map(c=>({x:c.p[0],y:c.p[1],v:c.v,seg:c.s.i*8+c.ln,t:c.t,len:LEN[c.k],w:c.s.w,name:c.s.name})),keys,cam:C,walker:W,info:()=>R.info.render}
 }
 

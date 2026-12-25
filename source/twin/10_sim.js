@@ -2,7 +2,7 @@
    Physics is in 13_building.js, weather in 12_weather.js, elevators in 14_elevators.js.
    Engineering units throughout: deg F, Btu/h, cfm, ft, W/sq ft. */
 const cdf=(h,m,s)=>1/(1+Math.exp(-1.702*(h-m)/s)),bell=(h,m,s)=>Math.exp(-((h-m)**2)/(2*s*s))/(s*Math.sqrt(2*PI));
-const dayNum=()=>Math.round(+day()/864e5),dateOf=dn=>new Date(dn*864e5),dowOf=dn=>(dn+4)%7;      // 0 is Sunday
+const dayNum=()=>Math.round(+day()/864e5),dateOf=dn=>new Date(dn*864e5),dowOf=dn=>((dn+4)%7+7)%7;      // 0 is Sunday
 const yearDay=dn=>{const y=dateOf(dn).getUTCFullYear();return[y,dn-Date.UTC(y,0,1)/864e5]};
 /* US federal holidays, on the day observed */
 const HOL={};function holidays(y){if(HOL[y])return HOL[y];const s=new Set(),at=(m,d)=>Date.UTC(y,m,d)/864e5,nth=(m,w,n)=>{const a=at(m,1);s.add(a+(w-dowOf(a)+7)%7+7*(n-1))};

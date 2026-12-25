@@ -5,7 +5,7 @@ Writes three things:
   Empire_State_Digital_Twin.html (or FILE): one file, works offline.
   docs/ (or DIR): the same page split into small files for a web host. GitHub Pages serves this folder.
   WEB_DIR/index.html, only if WEB_DIR is given: a copy for claude.ai, with three.js from a CDN and without the things those
-  pages cannot do (live weather, Street View inside the page, the aerial photo).
+  pages cannot do (live weather and forecasts, Street View inside the page, the aerial photo).
 The page is twin/page_head.html followed by every twin/*.js in name order; 20_ to 70_ share one function. three.js r128 is taken
 from Empire_State_3D_Viewer.html. City data, surfaces, the aerial photo and photographs come from city_data.json, textures/,
 aerial/ and photos/. Only the standard library is needed.
@@ -136,6 +136,7 @@ if site:
 if args:
     os.makedirs(args[0], exist_ok=True)
     web = swap(fill(page, embed, {}, city), '<!--THREE-->', '<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>')
-    for a, b in (('id="liver" style="margin-top:5px"', 'id="liver" style="display:none"'), ('id="livem" role="status"', 'id="livem" style="display:none"'), ('/*EMBED*/true', '/*EMBED*/false')):
+    for a, b in (('id="liver" style="margin-top:7px"', 'id="liver" style="display:none"'), ('id="livem" role="status"', 'id="livem" style="display:none"'), ('/*EMBED*/true', '/*EMBED*/false'),
+                 ('/*NET*/true', '/*NET*/false')):
         web = swap(web, a, b)
     write(os.path.join(args[0], 'index.html'), web)

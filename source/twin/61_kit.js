@@ -3,14 +3,14 @@
      aK picks the surface: see KIND. Everything here is illustrative except the lobby items listed in 62_lobby.js. */
   const KIND={paint:0,screen:1,lamp:2,metal:3,wood:4,carpet:5,concrete:6,acoustic:7,exit:8,plastic:9,fabric:10,leaf:11,estral:12,rose:13,black:14,terrazzo:15,alu:16,mural:17,rib:18,plank:19,shop:20,clock:21,cove:22,gold:23,paver:24,panel:25,art:26,goods:29,vit:30,lit:27,glow:28};
   const px1=(r,g,b,a)=>{const t=new T.DataTexture(new Uint8Array([r,g,b,a]),1,1,T.RGBAFormat);t.needsUpdate=true;return t};
-  const IU={tL:v(px1(0,128,128,0)),tO:v(px1(255,255,255,255)),tMu:v(px1(200,200,200,255)),tMi:v(px1(0,0,0,255)),uMM:v(new T.Matrix4()),uMK:v(0),uB4:v(new T.Vector4(0,0,1,1)),uFz:v(0),uCh:v(10),uEl:v(1),uDc:v(new T.Color(1,1,1)),uWm:v(new T.Color(1,.93,.82)),uCp:v(new T.Color(.3,.3,.32)),uSty:v(0),uOut:v(0),uHm:v(1)};
+  const IU={tL:v(px1(0,128,128,0)),tO:v(px1(255,255,255,255)),tMu:v(px1(200,200,200,255)),tMi:v(px1(0,0,0,255)),uMM:v(new T.Matrix4()),uMK:v(0),uB4:v(new T.Vector4(0,0,1,1)),uFz:v(0),uCh:v(10),uEl:v(1),uDc:v(new T.Color(1,1,1)),uWm:v(new T.Color(1,.93,.82)),uCp:v(new T.Color(.3,.3,.32)),uSty:v(0),uOut:v(0),uHm:v(1),uSn:v(0)};
   const mI=std({vertexColors:true,roughness:.8}),mP=std({roughness:.85});
   /* interior glass: nearly clear face on, more reflective at a grazing angle, lit by the room */
 const mGl=new T.ShaderMaterial({uniforms:{uEl:IU.uEl,uWm:IU.uWm,uDc:IU.uDc},transparent:true,depthWrite:false,side:2,vertexShader:'varying vec3 vq,vw;void main(){vec4 q=modelMatrix*vec4(position,1.);vw=q.xyz;vq=q.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*q;}',
     fragmentShader:`varying vec3 vq,vw;uniform float uEl;uniform vec3 uWm,uDc;void main(){vec3 n=normalize(cross(dFdx(vw),dFdy(vw))),v=normalize(vq);float c=abs(dot(n,v)),f=pow(1.-c,4.);vec3 r=reflect(v,n);
       /* the room behind the viewer, reduced to a lit ceiling band, a wall and a floor */
       float up=r.y/max(length(r.xz),.05),b=smoothstep(.30,.36,up)*smoothstep(.62,.50,up),fl=smoothstep(-.05,-.35,up);vec3 e=uWm*uEl*(.20+1.05*b+.18*fl)+uDc*.10;gl_FragColor=vec4(e*vec3(.93,1.,.98),clamp(.045+.07*b+.5*f,0.,.8));}`,extensions:{derivatives:true}});mI.envMapIntensity=.0;mP.envMapIntensity=.05;
-  const LITE=`uniform sampler2D tL,tO;uniform vec4 uB4;uniform float uFz,uCh,uEl,uOut,uHm;uniform vec3 uDc,uWm;
+  const LITE=`uniform sampler2D tL,tO;uniform vec4 uB4;uniform float uFz,uCh,uEl,uOut,uHm,uSn;uniform vec3 uDc,uWm;
 vec3 inLight(vec3 p,vec3 n){vec2 q=vec2((p.x-uB4.x)/uB4.z,(-p.z-uB4.y)/uB4.w);vec4 L=texture2D(tL,q);vec2 d=(L.gb*2.-1.);float dy=L.r*L.r*1.6,el=L.a*L.a*1.5,h=p.y-uFz;
  float w=dot(n.xz,vec2(d.x,-d.y));vec3 day=uDc*dy*max(.12,(n.y>.6?.8:n.y<-.6?.5:.5+.62*w));
  float e=n.y>0.?mix(.72,1.,n.y):mix(.72,h>uCh*.75&&uCh<20.?1.02:.52,-n.y);e*=mix(1.,.86+.3*clamp(h/uCh,0.,1.),1.-abs(n.y));
@@ -59,7 +59,7 @@ else if(K==20.){vec2 g=floor(vec2(sp.x,hh)/vec2(1.1,1.7));float r=h1(g+floor(sp.
 else if(K==21.){bc=vec3(.8);}
 else if(K==22.){gE=vec3(1.,.86,.66)*5.5;bc=vec3(.6);}
 else if(K==23.){gM=1.;gF=.7;gR=.3;bc=vec3(.66,.52,.30);}
-else if(K==24.){vec2 t=sp/vec2(2.,2.);float r=h1(floor(t));bc=vec3(.215,.20,.185)*(.8+.4*r)*(.8+.35*fb(sp/3.));vec2 e=min(fract(t),1.-fract(t))*2.;bc*=1.-.45*(1.-smoothstep(.02,.06+fpx,min(e.x,e.y)));bc*=1.-.4*uWet;gR=mix(.8,.3,uWet);gF=.05*uWet;}
+else if(K==24.){vec2 t=sp/vec2(2.,2.);float r=h1(floor(t));bc=vec3(.215,.20,.185)*(.8+.4*r)*(.8+.35*fb(sp/3.));vec2 e=min(fract(t),1.-fract(t))*2.;bc*=1.-.45*(1.-smoothstep(.02,.06+fpx,min(e.x,e.y)));bc*=1.-.4*uWet;gR=mix(.8,.3,uWet);gF=.05*uWet;float sn=smoothstep(.0,.45,uSn*1.5-.75*fb(sp*.7)-.22*ns(sp*3.1));bc=mix(bc,vec3(.62,.65,.70),sn*.92);gR=mix(gR,.9,sn);}
 else if(K==25.){vec2 pn=vec2(4.,10.);vec2 e=min(fract(sp/pn),1.-fract(sp/pn))*pn;bc*=.95+.08*h1(floor(sp/pn));bc*=1.-.35*(1.-smoothstep(.01,.04,min(e.x,e.y)))*fine;gR=.5;gF=.03;}
 else if(K==26.){vec2 g=sp*.55;vec2 w=g+vec2(fb(g),fb(g+5.))*2.;bc=mix(vec3(.55,.14,.08),vec3(.05,.16,.28),smoothstep(.3,.6,fb(w)));bc=mix(bc,vec3(.8,.66,.36),smoothstep(.58,.62,fb(w*1.7+3.)));}
 else if(K==27.){gE=bc*1.3;}

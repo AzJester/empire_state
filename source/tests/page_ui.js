@@ -1,6 +1,6 @@
 /* the complete page: CSV, panel, charts, live weather, setpoint, hot reload state */
 const $=i=>document.getElementById(i),tw=self.twin,zz=ms=>new Promise(r=>setTimeout(r,ms)),tx=i=>$(i)?.textContent||'';
-ok(tw&&tw.gl&&$('load').hidden,'3D started and the loading message is gone');tw.state.speed=0;tw.state.date='2026-12-16';tw.state.min=660;tw.sync();tw.jump();await zz(600);
+ok(tw&&tw.gl&&$('load').hidden,'3D started and the loading message is gone');tw.state.speed=0;tw.state.date='2026-12-16';tw.state.min=660;tw.sync();tw.jump();tw.tab('building');await zz(600);
 ok(/^[\d,]+$/.test(tx('v-p'))&&+tx('v-k')>2,'headline: '+['v-p','v-k','v-s','v-w','v-o','v-oo','v-d','v-src'].map(tx).join(' | '));ok(/\d s/.test(tx('v-w'))&&tx('v-w')!='0 s','wait shown while paused');
 ok($('trend').querySelector('svg path'),'trend chart drawn: '+tx('trs'));ok($('use').children.length==18,'six end uses');
 const g=$('trend').querySelector('svg');g.focus();g.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}));ok($('trend').querySelector('.tip').style.display=='block','chart reads out by keyboard: '+$('trend').querySelector('.tip').textContent);g.blur();

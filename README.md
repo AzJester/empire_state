@@ -21,9 +21,28 @@ Units are feet. Zero is the center of the tower at the Fifth Avenue sidewalk. In
 
 ## Digital twin
 
-Open `Empire_State_Digital_Twin.html`, or put `docs\` on the web (next section). The single file works offline, except for things that belong to someone else's service: **Get live weather** (National Weather Service), **Street View** and **Google Earth**.
+Open `Empire_State_Digital_Twin.html`, or put `docs\` on the web (next section). The single file works offline, except for things that belong to someone else's service: live weather and forecasts (National Weather Service and Open-Meteo), **Street View** and **Google Earth**. Without internet the weather is made up, typical for the date, and the page says so.
 
 **Nothing is connected to the building.** Temperatures, air, people and elevator movements are simulated.
+
+The page opens on New York as it is now: the time, the weather last measured in Central Park, and the sun or moon where it stands. Changing the time or date stops it following; **New York now** goes back.
+
+### Weather and visiting
+
+The panel on the right has three tabs.
+
+- **Weather** shows conditions on the street and an estimate for the 86th floor deck, how far you can see, the next 24 hours, seven days, and any National Weather Service alert. Click an hour or a day and the city takes on that weather. Dates back to 1940 use recorded weather. **Go back to a famous day** has six of them, from the fog of July 28, 1945 to the orange sky of June 2023. **Set the scene** picks weather and tower lights by hand.
+- **Visit** says what the deck is like now, ranks the best hour of each of the next five days, gives sunrise, sunset and the moon, and lists 28 landmarks with their direction and distance. Click one to face it. Links go to the building's own pages for hours, tickets and tonight's lights.
+- **Building** has the floors, energy, elevators and readings.
+
+In the picture, cloud comes down to its real base, so on some days the top of the tower is gone; one button shows it in clear weather. Rain, snow lying on roofs, lightning, haze, the moon's phase and the bright stars follow the data. Lightning strikes at made-up times and places.
+
+- **Names** labels the landmarks that have a clear line of sight in the present visibility.
+- On the deck, **Uptown, East Side, Downtown** and **West Side** turn you to each parapet.
+- **Sound** adds wind, rain, traffic and thunder, made in the page. It is off until you turn it on.
+- **Copy link** copies a link to the exact view, with its date, weather and lights.
+
+The page asks two public services for weather when it opens and every 10 to 60 minutes after that. It sends the building's position and nothing about the viewer beyond a normal web request.
 
 ### Put it on the web
 
@@ -31,7 +50,7 @@ Open `Empire_State_Digital_Twin.html`, or put `docs\` on the web (next section).
 
 **Any other host.** Upload everything inside `docs\` to a folder. It is plain files with relative addresses, so no server code or settings are needed. Opening `docs\index.html` by double-click does not work, because browsers block the city data for local files; use the single file for that.
 
-The first page is about 0.6 MB. City data, surfaces and pictures follow while a message says what is loading.
+The first page is about 0.7 MB. City data, surfaces and pictures follow while a message says what is loading.
 
 ### Getting around
 
@@ -126,7 +145,7 @@ Two published statements do not match the plans. The 60 ft setback above the fif
 - New York City 3D Building Model: http://maps.nyc.gov/download/3dmodel/DA_WISE_GML.zip
 - NYC Open Data: building footprints 5zhs-2jue, sidewalks 52n9-sdep, street centerlines inkn-q76z, trees uvpi-gqnh, borough boundaries gthc-hcne
 - Reported energy use: NYC Open Data, Local Law 84, datasets 5zyy-y8am and fvp3-gcb2, property 4398177
-- Hourly weather: ERA5 through Open-Meteo (CC BY 4.0). Live weather: National Weather Service, station KNYC
+- Hourly weather: ERA5 through Open-Meteo (CC BY 4.0). Forecast: Open-Meteo. Live weather and alerts: National Weather Service, station KNYC
 - Far skyline and shorelines: © OpenStreetMap contributors, US Census Bureau county boundaries, AWS Terrain Tiles
 - Aerial photo, spring 2018: NYS ITS Geospatial Services, https://orthos.its.ny.gov
 - Photographs: Library of Congress, Prints and Photographs Division; records linked in `source\photos\photos.json`
@@ -148,11 +167,13 @@ To add a photograph, put it in `source\photos\`, add an entry to `source\photos\
 
 The twin needs only standard Python. Its page is `source\twin\page_head.html` plus every script in `source\twin\`, joined in name order. It takes three.js from `Empire_State_3D_Viewer.html`, the city from `source\city_data.json` and surfaces from `source\textures\`. The scripts that made `city_data.json` are kept in `source\city_pipeline\`; they need the original downloads.
 
-The second form also writes `web_version\index.html`, the copy for claude.ai. It has no live weather, aerial photo or Street View frame (the Street View button opens Google Maps), because claude.ai pages cannot reach outside services, and it loads three.js from a public library site.
+The second form also writes `web_version\index.html`, the copy for claude.ai. It has no live weather, forecast, aerial photo or Street View frame (the Street View button opens Google Maps), because claude.ai pages cannot reach outside services, and it loads three.js from a public library site.
 
 To test it (needs Google Chrome):
 
     python source\tests\run.py
+
+The weather services are replaced by stand-ins in the tests, so no test needs them. `source\tests\forecast_sample.json` is a real Open-Meteo answer kept for this.
 
 The same tests run on GitHub after every push, on a computer with no graphics card, so they check everything but the picture itself.
 

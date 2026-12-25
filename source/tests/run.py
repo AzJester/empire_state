@@ -3,7 +3,7 @@
 Usage: python source/tests/run.py [name ...]        (no names: all of them)
        python source/tests/run.py --js "code"       (run one snippet against the simulation modules)
 Tests in sim_*.js use only the simulation modules. Tests in page_*.js run inside the complete page.
-A test calls ok(condition, text) and log(text). Chrome must be installed.
+A test calls ok(condition, text) and log(text), and can use SAMPLE and sampleDays() for weather. Chrome must be installed.
 Page tests run with real drawing on Windows. Elsewhere, or with TWIN_DRAW=0, the page sends its drawing commands nowhere:
 everything but the picture itself is tested, and no graphics card is needed. No test reaches the internet.
 """
@@ -27,6 +27,9 @@ CHROME = next((p for p in (r'C:\Program Files\Google\Chrome\Application\chrome.e
                            r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe') if os.path.exists(p)), 'google-chrome')
 PRE = ("const log=t=>console.log('T| '+t),ok=(c,t)=>console.log('T| '+(c?'pass ':'FAIL ')+String(t).replace(/\\s*\\n\\s*/g,' '));"
        "addEventListener('error',e=>console.log('T| FAIL page error: '+e.message));")
+# two real days from Open-Meteo, 24 and 25 December 2026; sampleDays(SAMPLE, first date, how many) repeats them on other dates
+PRE += ('const SAMPLE=' + open(os.path.join(HERE, 'forecast_sample.json'), encoding='utf-8').read() + ',sampleDays=(j,d,n)=>{const o=JSON.parse(JSON.stringify(j)),t0=Date.parse(d+"T00:00Z");'
+        'for(const k in o.hourly)o.hourly[k]=Array.from({length:n*24},(_,i)=>k=="time"?new Date(t0+i*36e5).toISOString().slice(0,16):j.hourly[k][i%48]);return o};')
 DRAW = os.environ.get('TWIN_DRAW', '1' if os.name == 'nt' else '0') != '0'
 NODRAW = ("for(const C of[self.WebGL2RenderingContext,self.WebGLRenderingContext])if(C)for(const k of['drawElements','drawArrays','drawElementsInstanced',"
           "'drawArraysInstanced','blitFramebuffer','generateMipmap'])if(C.prototype[k])C.prototype[k]=()=>{};")
@@ -40,7 +43,7 @@ def sim_page(code):
     import build_3d
     js = ''.join(open(p, encoding='utf-8-sig').read() for p in sorted(glob.glob(os.path.join(SRC, 'twin', '[01]*.js'))))
     js = js.replace('/*MODEL*/null', json.dumps(build_3d.data()))
-    return f'<!DOCTYPE html><meta charset=utf-8><body><script>{PRE}</script><script>{{let G=null;{js}\n{{{code}\n}}log("done")}}</script>'
+    return f'<!DOCTYPE html><meta charset=utf-8><body><script>{PRE}</script><script>{{let G=null;{js}\n(async()=>{{try{{{code}\n}}catch(e){{ok(false,e.stack)}}log("done")}})()}}</script>'
 
 
 def chrome(page, limit=240):
