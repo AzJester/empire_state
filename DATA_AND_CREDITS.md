@@ -11,7 +11,11 @@
 | Aerial photo, spring 2018 | `source/aerial/`, `docs/aerial/` | NYS ITS Geospatial Services, [orthos.its.ny.gov](https://orthos.its.ny.gov/arcgis/rest/services/wms/2018/MapServer) | New York State public imagery. Credit "NYS ITS Geospatial Services". Turned to the model's axes and shadows brightened |
 | Photographs | `source/photos/`, `docs/photos/` | Library of Congress, Prints and Photographs Division | Per photo, in `source/photos/photos.json`, with a link to each record. Carol M. Highsmith's are in the public domain; the Rizzuto and Underhill prints are marked "No known restrictions on publication" |
 | Hourly weather 2021, 2024, 2025 | `source/twin/11_weather_data.js` | ERA5 through [Open-Meteo](https://open-meteo.com/) | CC BY 4.0. Credit must stay on the page |
-| Live weather | fetched on request | National Weather Service, station KNYC | Public domain |
+| Forecast, last seven days, and recorded weather for other dates since 1940 | fetched by the page when it opens or when the clock goes to a date | [Open-Meteo](https://open-meteo.com/) | CC BY 4.0. The free service is for [non-commercial use](https://open-meteo.com/en/terms). A site that earns money needs a paid plan |
+| Sample forecast for the tests | `source/tests/forecast_sample.json` | Open-Meteo | CC BY 4.0 |
+| Live weather and alerts | fetched by the page when it opens, then about every 10 minutes | National Weather Service, station KNYC | Public domain |
+| Moon, stars, sunrise and sunset | worked out in `source/twin/17_sky_math.js` | Published astronomical formulas and star positions | None needed |
+| Sound | made in the page by `source/twin/82_sound.js` | This project | MIT |
 | Reported energy use | `source/twin/13_building.js` | NYC Open Data, Local Law 84 | NYC Open Data terms |
 | Surface textures | `source/textures/`, `docs/textures/` | [Poly Haven](https://polyhaven.com/) | CC0 |
 | three.js r128 | `docs/data/three.min.js` | [threejs.org](https://threejs.org/) | MIT |
