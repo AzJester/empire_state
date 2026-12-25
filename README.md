@@ -8,7 +8,7 @@ A measured reconstruction of the 1930-31 design, built from plans the architects
 |---|---|
 | `Empire_State_Blueprint_Set.pdf` | 25 sheets, 36 x 24 in: plans, elevations, sections, mast, window detail, axonometric, framing, wind bracing, elevators |
 | `docs\` | **The digital twin as a web site.** GitHub Pages or any web host can serve this folder as it is |
-| `Empire_State_Digital_Twin.html` | The same twin in one 20 MB file that works offline: the building in real Midtown by day, night and weather, walkable lobby, offices and 86th floor deck, steel, elevators, and a simulation checked against reported energy use |
+| `Empire_State_Digital_Twin.html` | The same twin in one 22 MB file that works offline: the building in real Midtown by day, night and weather, walkable lobby, offices and 86th floor deck, steel, elevators, and a simulation checked against reported energy use |
 | `Empire_State_3D_Viewer.html` | Interactive model. Open in any modern browser; works offline (a web font loads if online) |
 | `Empire_State_3D_Model.dxf` | 3D faces on 10 layers. `FLOORS` and `CORE_WALLS_TRACED` start switched off |
 | `Empire_State_Floor_Plans.dxf` | 11 plans side by side, one set of layers |
@@ -59,6 +59,7 @@ The first page is about 0.7 MB. City data, surfaces and pictures follow while a 
 - On a phone, **Menu** opens the side panel.
 - **Street View** covers the model with Google's real street pictures, starting at the saved view nearest to where you are looking from. Seven spots around the building are saved, and the arrows walk along the street from there. The other button opens your exact spot in Google Maps. Ctrl-click the Street View button to go straight to Google Maps.
 - **Google Earth** opens the view you are looking at, in a new tab.
+- **Satellite** shows the city as a satellite map does: real pictures of the ground out to 50 miles, an even clear light, and names on about 70 places. It opens over Midtown looking across the harbor, and zooms out to 45,000 ft. It keeps one clear June morning whatever the clock and weather say, so choosing weather, an hour in the forecast, Golden hour or a view from the street goes back to **Stone and glass**. The walls are still drawn, not photographed: free pictures from the air see roofs and ground only.
 - **Photos** shows 14 photographs from 1931 to 2018, from the Library of Congress. Five of them have **Compare with the model**: the camera moves to where the photographer stood and a slider fades between the two.
 - **Blueprints** draws any floor, or the 86th floor deck, as a simulated 1930s blueprint. Tick floors to save one PDF, 36 x 24 in a sheet, or save one sheet as an image. Every sheet is marked as a simulated drawing. Lettering, room names and paper wear are invented; outlines, columns, core lines and heights come from the model below.
 
@@ -91,9 +92,9 @@ Floor 47's air handling and elevator C3 start switched off on purpose, as exampl
 ### Picture
 
 - **Measured or recorded:** the tower's shape (`source\model.py`), about 15,400 nearby buildings with setbacks and heights, sidewalks, streets, trees, the far skyline, shorelines and hills.
-- **Real pictures:** roofs, and streets and ground seen from a distance, take their color from New York State's aerial photo of spring 2018. Its shadows are brightened so they do not fight the model's sun. It stops at the Hudson. Turn it off under Take it apart.
+- **Real pictures:** roofs, and streets and ground seen from a distance, take their color from New York State's aerial photo of spring 2018. Its shadows are brightened so they do not fight the model's sun. It stops at the Hudson, where New Jersey's photo of 2020 takes over. Past three miles the ground comes from the European Sentinel-2 satellite, with water painted one even color. Turn it off under Take it apart. `python source\make_ground.py` makes these pictures again.
 - **From landmark reports and photographs:** the entrance, mast, floodlit tiers, and lobby marbles, relief and ceiling theme. Ornament is drawn approximately.
-- **Invented:** office layouts, people, traffic, shops, rooftop equipment, antenna parts, and the colors and windows of neighboring buildings. Nearby ground is flat.
+- **Invented:** office layouts, people, traffic, shops, rooftop equipment, antenna parts, and the colors and windows of neighboring buildings, in the Satellite look too. One Vanderbilt's roof and spire heights are published; its slopes are by eye. Nearby ground is flat.
 
 The four outdoor comparisons were lined up from landmarks in each picture; most of those land within 1% of the picture's width in the model. The lobby was lined up by eye. The comparisons also show where the model is only approximate: the real lobby's marble is much darker and more golden than the model's.
 

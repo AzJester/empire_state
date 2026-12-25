@@ -1,6 +1,6 @@
   await say('Finding a place to stand',.91);
   /* ----- aerial photo: fetched after the first picture is up; the larger one only for High detail on a computer ----- */
-  $('l-photo').closest('label').hidden=!AER.near;let aerOk=0,aerK=-1;function aerial(){const k=q==2&&!small&&AER.near&&AER.near[1]?1:0;if(!AER.near||k<=aerK)return;aerK=k;const l=['near','mid','far'].map(n=>new Promise((r,x)=>{const i=new Image();i.onload=()=>r(i);i.onerror=x;i.src=AER[n][k]||AER[n][0]}));
+  $('l-photo').closest('label').hidden=!AER.near;let aerOk=0,aerK=-1;function aerial(){const k=q==2&&!small&&AER.near&&AER.near[1]?1:0;if(!AER.near||k<=aerK)return;aerK=k;const l=['near','mid','far','wide','edge'].map(n=>new Promise((r,x)=>{const i=new Image();i.onload=()=>r(i);i.onerror=x;i.src=AER[n][k]||AER[n][0]}));
     Promise.all(l).then(a=>{if(k<aerK)return;a.forEach((i,j)=>{const t=new T.Texture(i),u=U['p'+j],old=u.value;t.anisotropy=8;t.needsUpdate=true;u.value=t;if(old!=blank)old.dispose()});aerOk=1;apply()},()=>{aerK=-1;console.warn('The aerial photo did not download')})}
 
   /* ----- selection ----- */
@@ -11,7 +11,7 @@
     cutF.constant=cut?Z(f)+8.7:1e5;cutS.constant=S.sect&&!walking?98.75-S.sect:1e5;const peek=cut||walking||S.sect>0;
     B.stone.forEach(o=>o.visible=st);B.ghost.forEach(o=>o.visible=x&&!st);B.inner.forEach(o=>o.visible=st&&!(walking&&f==1));B.vol.forEach(o=>o.visible=v&&!st);
     B.steel.forEach(o=>o.visible=!!S.on.steel&&(x||S.sect>0&&!walking||S.expl>0)&&!(v&&!st)&&!walking&&!cut);B.elev.forEach(o=>o.visible=!!S.on.elev&&x&&!st);B.core.forEach(o=>o.visible=!!S.on.core&&x&&!st);
-    lifts.visible=!!S.on.elev&&(x||S.sect>0||S.expl>0)&&!walking&&!cut;mg.visible=!cut&&!S.sect||f==86&&!S.sect;ant.visible=!!S.on.ant;U.ph.value=S.on.photo&&aerOk?1:0;if(rows)rows.visible=!U.ph.value;city.visible=!!S.on.city&&(st&&!S.sect&&!cut||walking);
+    lifts.visible=!!S.on.elev&&(x||S.sect>0||S.expl>0)&&!walking&&!cut;mg.visible=!cut&&!S.sect||f==86&&!S.sect;ant.visible=!!S.on.ant;U.ph.value=(S.on.photo||satOn())&&aerOk?1:0;if(rows)rows.visible=!U.ph.value;city.visible=!!S.on.city&&(st&&!S.sect&&!cut||walking);
     U.alpha.value=walking?.07:peek?.22:1;m.glass.transparent=!!peek;m.glass.needsUpdate=true;
     const thin=x&&!st;m.steel.transparent=thin;m.steel.opacity=thin?.2:1;m.steel.depthWrite=!thin;m.steel.color.copy(C3(walking?'#ddd6ca':'#a04a35'));m.steel.metalness=walking?0:.3;m.steel.needsUpdate=true;m.car.transparent=thin;m.car.needsUpdate=true;
     tiers.forEach((g,i)=>g.position.y=i*S.expl*1.1);mg.position.y=8*S.expl*1.1;
@@ -24,22 +24,21 @@
   const half=()=>Math.tan(cam.fov/2*PI/180),fit=h=>h/(2*Math.tan(16*PI/180))*Math.max(1,.62/cam.aspect),X=()=>S.expl*8.8;
   /* city roof heights, so the camera never sits inside a neighbor */
   const roofs=(()=>{const a=i16(CITY.b),m=new Map();let i=0;while(i<a.length){const np=a[i++];i++;for(let k=0;k<np;k++){const n=a[i++],z=a[i++]/2,p=[];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let j=0;j<n;j++){const x=a[i++]/2,y=a[i++]/2;p.push([x,y]);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}const r={z,p,x0,x1,y0,y1};for(let u=Math.floor(x0/300);u<=Math.floor(x1/300);u++)for(let w=Math.floor(y0/300);w<=Math.floor(y1/300);w++){const q=u+','+w;(m.get(q)||m.set(q,[]).get(q)).push(r)}}}return m})();
-  const roofAt=(x,y)=>{let h=0;for(const r of roofs.get(Math.floor(x/300)+','+Math.floor(y/300))||[])if(r.z>h&&x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1&&inside(x,y,r.p))h=r.z;if(S.mode=='stone')for(const t of D.tiers)if(t.z1>h&&inside(x,y,t.poly))h=t.z1;return h};
+  const roofAt=(x,y)=>{let h=0;for(const r of roofs.get(Math.floor(x/300)+','+Math.floor(y/300))||[])if(r.z>h&&x>=r.x0&&x<=r.x1&&y>=r.y0&&y<=r.y1&&inside(x,y,r.p))h=r.z;if(real())for(const t of D.tiers)if(t.z1>h&&inside(x,y,t.poly))h=t.z1;return h};
   /* eye at (px,py,pz) looking at (x,y,z), model feet */
   const eye=(px,py,pz,x,y,z,fov)=>{const h=Math.hypot(px-x,py-y);return{a:Math.atan2(py-y,px-x),e:Math.atan2(pz-z,h),d:Math.hypot(h,pz-z),x,y:z,z:-y,fov}};
   /* clear sky with the sun three degrees above the horizon before sunset */
   const golden=()=>{let m=1439;while(m>720&&sunAt(m).el<.06)m--;S.min=m;S.wx='Clear';S.wxAuto=false;S.mode='stone';sync();jump()};
   const VW={'Corner':()=>({a:-.45,e:.2,d:fit(1560+X()),x:0,y:730+X()/2,z:0}),'Fifth Avenue':()=>({a:0,e:.05,d:fit(1650+X()),x:0,y:690+X()/2,z:0}),'34th Street':()=>({a:PI/2+.1,e:.05,d:fit(1650+X()),x:0,y:690+X()/2,z:0}),'Street':()=>eye(306,-196,6,40,0,300,82),'Entrance':()=>eye(296,-26,6,206,0,34,58),'Crown':()=>({a:-.7,e:.16,d:fit(520),x:0,y:1130+X(),z:0}),'Above':()=>({a:-PI/2,e:1.5,d:fit(1400),x:0,y:600,z:0}),
-    'Golden hour':()=>({a:-2.25,e:.13,d:fit(1800+X()),x:0,y:690+X()/2,z:0,pre:golden}),'Lobby':()=>({walk:1}),'Observation deck':()=>({walk:86})};
+    'Skyline':()=>eye(650,4530,1405,0,0,860,Math.max(24,Math.min(34,2*Math.atan(.42/cam.aspect)*180/PI))),'Golden hour':()=>({a:-2.25,e:.13,d:fit(1800+X()),x:0,y:690+X()/2,z:0,pre:golden}),'Lobby':()=>({walk:1}),'Observation deck':()=>({walk:86})};
   const to=v=>{v=Object.assign({},C,{fov:32},v);F0=v.fov;zq=0;v.a=C.a+Math.atan2(Math.sin(v.a-C.a),Math.cos(v.a-C.a));if(still||!first)fly={s:Object.assign({},C),v,t:still?1:0};else Object.assign(C,v)};
   let first=true,lift=0;
   /* zoom by exp(z): move closer until just outside the walls, then narrow the lens; out is the reverse. Indoors only the lens changes */
-  function zoomBy(z){if(walking){W.fov=clamp(W.fov*Math.exp(-z),14,80);return}const near=S.open?110:330;fly=null;if(z>0){const d=Math.max(Math.min(C.d,near),C.d*Math.exp(-z)),r=z-Math.log(C.d/d);C.d=d;if(r>1e-6)C.fov=clamp(C.fov*Math.exp(-r),2.5,F0)}else{const v=Math.min(F0,C.fov*Math.exp(-z)),r=-z-Math.log(v/C.fov);C.fov=v;if(r>1e-6)C.d=Math.min(14000,C.d*Math.exp(r))}}
+  function zoomBy(z){if(walking){W.fov=clamp(W.fov*Math.exp(-z),14,80);return}const near=S.open?110:330;fly=null;if(z>0){const d=Math.max(Math.min(C.d,near),C.d*Math.exp(-z)),r=z-Math.log(C.d/d);C.d=d;if(r>1e-6)C.fov=clamp(C.fov*Math.exp(-r),2.5,F0)}else{const v=Math.min(F0,C.fov*Math.exp(-z)),r=-z-Math.log(v/C.fov);C.fov=v;if(r>1e-6)C.d=Math.min(U.sat.value?45000:14000,C.d*Math.exp(r))}}
   function place(){
     if(walking){cam.fov=W.fov;cam.near=.4;cam.position.set(W.x,Z(W.f)+5.6,-W.y);cam.lookAt(W.x+Math.cos(W.a)*Math.cos(W.e),Z(W.f)+5.6+Math.sin(W.e),-W.y-Math.sin(W.a)*Math.cos(W.e));sc.fog.near=W.f==86?0:210;sc.fog.far=WX[S.wx].vis}
     else{const c=Math.cos(C.e);cam.fov=C.fov;cam.near=clamp(C.d*.02,1,40);const px=C.x+C.d*c*Math.cos(C.a),pz=C.z-C.d*c*Math.sin(C.a),py=Math.max(5,C.y+C.d*Math.sin(C.e));let h=0;const m_=py<60?2:18;if(city.visible)for(const [u,w] of[[0,0],[m_,0],[-m_,0],[0,m_],[0,-m_]]){const z=roofAt(px+u,-pz+w);if(z&&z+14>py)h=Math.max(h,z+14-py)}lift+=(h-lift)*(still||!first&&!fly&&lift==0&&h>200?1:.14);if(h==0&&lift<.05)lift=0;cam.position.set(px,py+lift,pz);cam.lookAt(C.x,C.y,C.z);sc.fog.near=C.d*.8;sc.fog.far=WX[S.wx].vis;if(U.dark.value){sc.fog.near=C.d+500;sc.fog.far=2500}}
-    
-    cam.updateProjectionMatrix();sky.position.copy(cam.position)}
+    cam.far=U.sat.value?3.4e5:7e4;cam.updateProjectionMatrix();sky.position.copy(cam.position)}
   /* a fixed eye that matches a photograph: x, y, z in feet, compass heading, pitch, roll and height of view in degrees.
      rise is how far the lens was shifted to keep upright lines upright, in half picture heights */
   let fixed=null;const fix=p=>{fixed=p;fly=null;if(p){lift=0;C.fov=32}};
@@ -67,7 +66,7 @@
     if(deck){const t=[];for(const [a,b,h] of[[x0,x-x0,43],[y0,y-y0,31]]){const u=(-h-a)/(b||1e-6),v=(h-a)/(b||1e-6);t.push([Math.min(u,v),Math.max(u,v)])}const a=Math.max(t[0][0],t[1][0],0),b=Math.min(t[0][1],t[1][1]);if(a<b)return false}
     for(let d=deck?150:40;d<l-170;d+=clamp(d*.02,45,140)){const k=d/l,h=roofAt(x0+(x-x0)*k,y0+(y-y0)*k);if(h&&h>z0+(z-z0)*k+4)return false}return true}
   const go=(f,r)=>{const nx=W.x+Math.cos(W.a)*f+Math.sin(W.a)*r,ny=W.y+Math.sin(W.a)*f-Math.cos(W.a)*r;if(!blocked(nx,W.y))W.x=nx;if(!blocked(W.x,ny))W.y=ny};
-  const goView=k=>{const w=VW[k]();if(!w.walk&&walking){walking=false;S.sel=null;sync();info()}if(w.walk){S.open=false;S.expl=S.sect=0;S.mode='stone';S.sel={f:w.walk};walk(w.walk);if(w.walk==86)deckLook(-60,-9000,1450,68);sync();info()}else{if(w.pre)w.pre();delete w.pre;to(w)}};
+  const goView=k=>{const w=VW[k]();if(!w.walk&&walking){walking=false;S.sel=null;sync();info()}if(w.walk){S.open=false;S.expl=S.sect=0;if(!real())S.mode='stone';S.sel={f:w.walk};walk(w.walk);if(w.walk==86)deckLook(-60,-9000,1450,68);sync();info()}else{if(w.pre)w.pre();delete w.pre;if(S.mode=='sat'&&/^(Street|Entrance)$/.test(k)){toSky();sync();light(true)}to(w)}};      // pictures from the air have nothing to show at eye level
   const ptr=new Map();let gap=0,moved=0;
   cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);gap=0;moved=0;fly=null});
   cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p){hover(e);return}const dx=e.clientX-p[0],dy=e.clientY-p[1];moved+=Math.abs(dx)+Math.abs(dy);ptr.set(e.pointerId,[e.clientX,e.clientY]);$('tag').style.display='none';
@@ -99,6 +98,6 @@
     /* the tower above cannot be seen from the lobby */
     if(walking&&W.f==1&&!R.shadowMap.needsUpdate)hidden([...tiers.filter((g,i)=>D.tiers[i]!=tierOf(1)),mg],()=>draw(dt));else draw(dt);pace(dt)}
   moveCars();moveAutos(0);
-  return{air:()=>now,project,clearLine,deckLook,settle:()=>{if(blocked(W.x,W.y))unstick()},fly:v=>to(v),where:()=>cam.position,zoom:z=>{zq+=z},hold:v=>{zh=v},lens:()=>walking?W.fov:C.fov,apply,paint,light,frame,focus,walk,leave,view:goView,room:()=>room,roofAt,views:Object.keys(VW),setQ:()=>{q=S.q=='auto'?q:+S.q;size();aerial()},quality:()=>q,aerial,aerialReady:()=>aerOk,fix,fixed:()=>fixed,pose,gpu,buildings:nB,traffic:()=>veh.map(c=>({x:c.p[0],y:c.p[1],v:c.v,seg:c.s.i*8+c.ln,t:c.t,len:LEN[c.k],w:c.s.w,name:c.s.name})),keys,cam:C,walker:W,info:()=>R.info.render}
+  return{air:()=>now,project,clearLine,deckLook,settle:()=>{if(blocked(W.x,W.y))unstick()},fly:v=>to(v),where:()=>cam.position,zoom:z=>{zq+=z},hold:v=>{zh=v},lens:()=>walking?W.fov:C.fov,apply,paint,light,frame,focus,walk,leave,view:goView,room:()=>room,roofAt,views:Object.keys(VW),sees:()=>!!AER.near,setQ:()=>{q=S.q=='auto'?q:+S.q;size();aerial()},quality:()=>q,aerial,aerialReady:()=>aerOk,fix,fixed:()=>fixed,pose,gpu,buildings:nB,traffic:()=>veh.map(c=>({x:c.p[0],y:c.p[1],v:c.v,seg:c.s.i*8+c.ln,t:c.t,len:LEN[c.k],w:c.s.w,name:c.s.name})),keys,cam:C,walker:W,info:()=>R.info.render}
 }
 

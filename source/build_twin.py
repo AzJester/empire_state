@@ -106,8 +106,8 @@ def embed(folder, f):
     return f'data:{MIME[os.path.splitext(f)[1]]};base64,' + base64.b64encode(open(src(folder, f), 'rb').read()).decode()
 
 
-small = {'near': ['near_2k.webp'], 'mid': ['mid_2k.webp'], 'far': ['far_2k.webp']}
-large = {'near': ['near_2k.webp', 'near_4k.webp'], 'mid': ['mid_2k.webp', 'mid_4k.webp'], 'far': ['far_2k.webp']}
+small = {'near': ['near_2k.webp'], 'mid': ['mid_2k.webp'], 'far': ['far_2k.webp'], 'wide': ['wide_2k.webp'], 'edge': ['edge_2k.webp']}
+large = {'near': ['near_2k.webp', 'near_4k.webp'], 'mid': ['mid_2k.webp', 'mid_4k.webp'], 'far': ['far_2k.webp'], 'wide': ['wide_2k.webp', 'wide_4k.webp'], 'edge': ['edge_2k.webp']}
 
 # one file for offline use
 write(target, swap(fill(page, embed, small, city), '<!--THREE-->', '<script>' + three + '</script>'))

@@ -1,7 +1,7 @@
 /* ---------- interface ---------- */
 const fmtT=m=>{m=Math.floor(m);const h=Math.floor(m/60);return `${h%12||12}:${String(m%60).padStart(2,'0')} ${h<12?'AM':'PM'}`};
 const set=(i,v)=>{const e=$(i);if(e&&e.textContent!==v)e.textContent=v};
-$('modes').innerHTML=[['stone','Stone and glass'],['xray','X-ray'],['data','Readings']].map(([k,n])=>`<button data-m="${k}">${n}</button>`).join('')+`<select id="metric" aria-label="Reading to show">${Object.entries(MET).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')}</select>`;
+$('modes').innerHTML=[['stone','Stone and glass'],['sat','Satellite'],['xray','X-ray'],['data','Readings']].map(([k,n])=>`<button data-m="${k}">${n}</button>`).join('')+`<select id="metric" aria-label="Reading to show">${Object.entries(MET).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')}</select>`;
 $('layers').innerHTML=Object.entries(LAY).map(([k,n])=>`<label><input type="checkbox" id="l-${k}" checked>${n}</label>`).join('');
 $('lights').innerHTML=['Auto',...Object.keys(LIGHTS)].map(k=>`<option>${k}</option>`).join('');$('wx').innerHTML='<option value="auto">Auto (real weather)</option>'+Object.keys(WX).map(k=>`<option>${k}</option>`).join('');$('ql').innerHTML=['auto',2,1,0].map(k=>`<option value="${k}">${QL[k]}</option>`).join('');
 function info(){
@@ -38,16 +38,18 @@ function timeline(){let p='M0 46',n='',on=null;const steps=[];for(let m=0;m<=144
   $('tls').innerHTML=n+w+`<path d="${p}L1440 46Z" fill="#8a1c2a" fill-opacity=".72"/><rect id="tk" y="0" width="5" height="46" fill="#fff" stroke="#1f1b19"/>`;$('tl').title='Drag to change the time. Pale blue is daylight, red is staff in the building, and bars from the top are rain (blue) or snow (white).'}
 const clock=()=>{set('clock',fmtT(S.min));$('tk')?.setAttribute('x',S.min-2.5);if(document.activeElement!=$('tod')||S.speed)$('tod').value=S.min};
 function sync(){
+  if(G&&!G.sees()){toSky();$('modes').querySelector('[data-m=sat]').hidden=true}      // a copy without the ground pictures has no Satellite look
   document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==S.mode));$('metric').value=S.metric;$('goto').value=S.sel?.f||'';$('date').value=S.date;$('speed').value=S.speed;$('sect').value=S.sect;$('expl').value=S.expl;$('lights').value=S.lights;$('wx').value=S.wxAuto?'auto':S.wx;$('ql').value=S.q;$('keep').value=S.keep;
   $('osect').textContent=S.sect?S.sect+' ft in':'Off';$('oexpl').textContent=S.expl?S.expl+'%':'Off';for(const k in LAY)$('l-'+k).checked=!!S.on[k];
-  $('hud').style.display=walking?'block':'none';$('look').hidden=!(walking&&S.sel.f==86);$('nam').setAttribute('aria-pressed',!!S.marks[walking?'deck':'out']);$('now').setAttribute('aria-pressed',!!S.follow);if(walking)$('hudt').textContent=matchMedia('(pointer:coarse)').matches?`Floor ${S.sel.f}. Drag to look.`:`Floor ${S.sel.f}. Drag to look, W A S D or arrows to move.`;
-  $('modes').style.display=$('views').style.display=walking?'none':'';G&&G.apply()}
+  $('hud').style.display=walking?'block':'none';$('look').hidden=!(walking&&S.sel.f==86);$('nam').setAttribute('aria-pressed',!!S.marks[markK()]);$('now').setAttribute('aria-pressed',!!S.follow);if(walking)$('hudt').textContent=matchMedia('(pointer:coarse)').matches?`Floor ${S.sel.f}. Drag to look.`:`Floor ${S.sel.f}. Drag to look, W A S D or arrows to move.`;
+  $('satc').hidden=!satOn();if(satOn())set('satc','Ground: Copernicus Sentinel-2 2024, NJ Office of GIS 2020, NYS ITS 2018. Always a clear June morning in this look.');$('modes').style.display=$('views').style.display=walking?'none':'';G&&G.apply()}
 function select(s,go){if(walking)walking=false;S.sel=s;if(!s||s.c!=null)S.open=false;if(s&&s.c!=null&&S.mode!='xray')S.mode='xray';if(s&&s.f==86)S.open=false;if(s)tab('building');sync();info();if(G&&(go||S.open))G.focus();
   try{history.replaceState(null,'',s&&s.f?'#floor-'+s.f:'#')}catch(e){}}
 function leaveUI(){G.leave();sync()}
 /* the clock moved, or new weather came in. gently: let the picture ease over to it */
 const jump=gently=>{needPast();stepFloors(0,true);trendT=-1;warmLifts();timeline();clock();if(G){G.light(gently===true||'snap');G.paint()}live(true);panel(true)};
-$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;S.open=false;sync();info()};
+/* the first time, Satellite also goes up to where the harbor and New Jersey come into view; after that the camera stays put */
+let satSeen=false;$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.mode=b.dataset.m;S.open=false;sync();info();if(S.mode=='sat'&&!satSeen&&G){satSeen=true;G.view('Skyline')}};
 $('metric').onchange=e=>{S.metric=e.target.value;if(!S.open)S.mode='data';sync();live()};
 $('goto').onchange=e=>{const f=clamp(Math.round(+e.target.value)||1,1,86);select({f},true)};$('home').onclick=()=>select(null,true);
 $('sc').onpointerdown=$('sc').onpointermove=e=>{if(!(e.buttons&1))return;const r=$('sc').getBoundingClientRect(),f=clamp(85-Math.floor((e.clientY-r.top)/r.height*85),1,85);if(S.sel?.f!=f)select({f},true)};
@@ -61,7 +63,7 @@ const phone=matchMedia('(max-width:760px)'),side=document.querySelector('aside')
 if(phone.matches)drawer(false);phone.onchange=()=>{drawer(false);if(!phone.matches){document.querySelector('main').classList.remove('wide');$('pan').title='Hide side panels';$('pan').setAttribute('aria-label','Hide side panels');stack()}};$('shut').onclick=()=>{drawer(false);$('pan').focus()};addEventListener('keydown',e=>{if(e.key=='Escape'&&side.classList.contains('open'))$('shut').click()});
 $('pan').onclick=()=>{if(phone.matches)return drawer(!side.classList.contains('open'));const w=document.querySelector('main').classList.toggle('wide'),t=w?'Show side panels':'Hide side panels';$('pan').setAttribute('aria-pressed',w);$('pan').title=t;$('pan').setAttribute('aria-label',t);if(!w)stack()};
 $('sect').oninput=e=>{S.sect=+e.target.value;S.open=false;sync()};$('expl').oninput=e=>{S.expl=+e.target.value;S.open=false;sync();G&&G.view('Corner')};
-$('layers').onchange=e=>{S.on[e.target.id.slice(2)]=e.target.checked?1:0;sync()};$('lights').onchange=e=>{S.lights=e.target.value;G&&G.light(true);panel(true)};$('wx').onchange=e=>{wxLast=null;S.wxAuto=e.target.value=='auto';if(!S.wxAuto)S.wx=e.target.value;weatherNow(false);G&&G.light('snap');live();panel(true)};$('ql').onchange=e=>{S.q=e.target.value;G&&G.setQ()};
+$('layers').onchange=e=>{S.on[e.target.id.slice(2)]=e.target.checked?1:0;sync()};$('lights').onchange=e=>{S.lights=e.target.value;toSky();sync();G&&G.light(true);panel(true)};$('wx').onchange=e=>{wxLast=null;S.wxAuto=e.target.value=='auto';if(!S.wxAuto)S.wx=e.target.value;weatherNow(false);toSky();sync();G&&G.light('snap');live();panel(true)};$('ql').onchange=e=>{S.q=e.target.value;G&&G.setQ()};
 $('tod').oninput=e=>{S.min=+e.target.value;jump()};$('date').onchange=e=>{if(e.target.value){S.date=e.target.value;jump()}};$('speed').onchange=e=>S.speed=+e.target.value;$('now').onclick=()=>{followNow();sync();jump();freshen()};
 /* ---------- charts ---------- */
 const liveAt=()=>LIVE.at.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/New_York'})+' New York time';

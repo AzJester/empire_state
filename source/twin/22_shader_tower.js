@@ -1,6 +1,6 @@
   m.city.envMapIntensity=.72;for(const k of['stone','ground','walk','roof'])m[k].envMapIntensity=.8;
   let pid=0;
-  const patch=(mt,o)=>{const id='p'+pid++;mt.customProgramCacheKey=()=>id;mt.onBeforeCompile=s=>{Object.assign(s.uniforms,{uN:U.night,uWet:U.wet,uT:U.t,uDay:U.day,uDark:U.dark,uTop:U.top,uHor:U.hor,uSd:U.sund,tLamp:U.lamp},o.u);
+  const patch=(mt,o)=>{const id='p'+pid++;mt.customProgramCacheKey=()=>id;mt.onBeforeCompile=s=>{Object.assign(s.uniforms,{uN:U.night,uWet:U.wet,uT:U.t,uDay:U.day,uDark:U.dark,uSat:U.sat,uTop:U.top,uHor:U.hor,uSd:U.sund,tLamp:U.lamp},o.u);
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vP,vG;uniform float uT;'+(o.vd||'')).replace('#include <begin_vertex>','#include <begin_vertex>\n'+(o.vt||'')).replace('#include <project_vertex>',`vec4 pw=vec4(transformed,1.);vec3 gw=normal;\n#ifdef USE_INSTANCING\npw=instanceMatrix*pw;gw=mat3(instanceMatrix)*normal;\n#endif\nvP=pw.xyz;vG=gw;${o.vb||''}\n#include <project_vertex>`);
     let f=s.fragmentShader.replace('#include <common>','#include <common>\n'+NOISE.replace('inverseTransformDirection(nView,viewMatrix)','normalize((vec4(nView,0.)*viewMatrix).xyz)')+(o.fd||''));
     for(const [k,c] of[['col','color_fragment'],['rough','roughnessmap_fragment'],['metal','metalnessmap_fragment'],['nor','normal_fragment_maps'],['em','emissivemap_fragment']])if(o[k])f=f.replace(`#include <${c}>`,`#include <${c}>\n${o[k]}`);
