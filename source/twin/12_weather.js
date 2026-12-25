@@ -38,8 +38,12 @@ function weatherNow(redraw=true){const dn=dayNum();if(LIVE&&(S.speed>1||S.date!=
   if(wxLast!=null&&S.wx!=wxLast)S.wxAuto=false;                            // set from outside
   if(S.wxAuto){const n=wxName(dn,S.min);if(n!=S.wx){S.wx=n;const e=$('wx');if(e)e.title=n;if(redraw&&G)G.light(true)}wxLast=S.wx}
   else{wxLast=null;const p=PRE[S.wx];if(p)Object.assign(ENV,{cloud:p[0],precip:p[1],code:null,text:S.wx,vis:WX[S.wx].mi*5280,base:WX[S.wx].ceil||9e4,low:null,pop:null,depth:S.wx=='Snow'?ENV.depth:0})}}
-/* one public weather station reading. Nothing about the viewer is sent beyond a normal web request */
-const LIVE_URL='https://api.weather.gov/stations/KNYC/observations/latest';
+/* the latest reading from a public weather station: Central Park, or the nearest airport that has one. Nothing about the viewer is sent
+   beyond a normal web request */
+const STATIONS=[['KNYC','in Central Park'],['KLGA','at LaGuardia Airport'],['KEWR','at Newark Airport']],obsUrl=id=>`https://api.weather.gov/stations/${id}/observations?limit=12`;
+/* reports often come without a temperature, or with no word on cloud. Take the newest that has a temperature, and fill its gaps from the hour before it */
+function newestObs(j){const l=(j&&j.features||[]).map(f=>f.properties||{}).filter(p=>Date.parse(p.timestamp)).sort((a,b)=>Date.parse(b.timestamp)-Date.parse(a.timestamp)),has=(p,k)=>k=='cloudLayers'?(p[k]||[]).length>0:k=='textDescription'?!!p[k]:!!p[k]&&typeof p[k].value=='number',i=l.findIndex(p=>has(p,'temperature'));if(i<0)throw Error(l.length?'its reports have no temperature':'it has no reports');
+  const p={...l[i]};for(const o of l.slice(i+1))if(Date.parse(p.timestamp)-Date.parse(o.timestamp)<=75*6e4)for(const k of['dewpoint','relativeHumidity','windSpeed','windDirection','visibility','cloudLayers','textDescription'])if(!has(p,k)&&has(o,k))p[k]=o[k];return{properties:p}}
 function readObs(j){const p=j&&j.properties||{},v=k=>p[k]&&typeof p[k].value=='number'?p[k].value:null,F=c=>c*1.8+32,t=v('temperature');if(t==null||!p.timestamp)throw Error('no temperature in the report');
   const age=(Date.now()-Date.parse(p.timestamp))/6e4,C={CLR:0,SKC:0,FEW:.18,SCT:.42,BKN:.75,OVC:1,VV:1},L=(p.cloudLayers||[]).map(l=>C[l.amount]).filter(x=>x!=null),tx=String(p.textDescription||''),To=F(t),dp=v('dewpoint'),
     wetNow=/rain|drizzle|snow|sleet|thunder/i.test(tx),pr=v('precipitationLastHour'),x={},m2f=3.2808,
@@ -48,8 +52,8 @@ function readObs(j){const p=j&&j.properties||{},v=k=>p[k]&&typeof p[k].value=='n
   if((p.cloudLayers||[]).length)x.base=lid.length?Math.min(...lid):9e4;if(v('visibility')!=null)x.vis=v('visibility')*m2f;if(v('windGust')!=null)x.gust=v('windGust')*.6214;if(/thunder/i.test(tx))x.storm=true;if(tx)x.text=tx;
   const dew=dp==null?To-14:F(dp);
   return{o:{...x,To,dew,fog:!wetNow&&/fog/i.test(tx)&&!(x.vis>8000),rh:v('relativeHumidity')??relH(To,dew),wind:(v('windSpeed')??0)*.6214,windDir:v('windDirection')??ENV.windDir,cloud:L.length?Math.max(...L):wetNow||/overcast/i.test(tx)?1:/partly/i.test(tx)?.45:/cloud/i.test(tx)?.8:.1,precip:wetNow?Math.max(.02,(pr||0)/25.4):0},text:tx,age,at:new Date(p.timestamp),name:p.stationName||'KNYC'}}
-async function readLive(url=LIVE_URL){const ct=new AbortController(),to=setTimeout(()=>ct.abort(),9000);try{const r=await fetch(url,{signal:ct.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw Error('the weather service answered '+r.status);const q=readObs(await r.json());if(q.age>240)throw Error('the latest report is more than 4 hours old');return q}finally{clearTimeout(to)}}
+async function readLive(){const why=[];for(const [id,at] of STATIONS)try{const q=readObs(newestObs(await getJSON(obsUrl(id),7000)));if(q.age>150)throw Error(`its latest report is ${nf(q.age/60)} hours old`);return Object.assign(q,{where:at,why:why[0]||''})}catch(e){why.push(`${at.replace(/^(in|at) /,'')}: ${e.name=='AbortError'?'no answer in 7 seconds':e.message}`)}throw Error(why[0])}
 /* use a report for the clock's own moment */
 const useLive=q=>{LIVE=Object.assign(q,{date:S.date,min:S.min});wxLast=null;return q};
-async function goLive(url){const q=await readLive(url);Object.assign(S,nyNow(),{speed:1,follow:true,wxAuto:true});return useLive(q)}
+async function goLive(){const q=await readLive();Object.assign(S,nyNow(),{speed:1,follow:true,wxAuto:true});return useLive(q)}
 

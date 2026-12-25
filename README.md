@@ -25,7 +25,7 @@ Open `Empire_State_Digital_Twin.html`, or put `docs\` on the web (next section).
 
 **Nothing is connected to the building.** Temperatures, air, people and elevator movements are simulated.
 
-The page opens on New York as it is now: the time, the weather last measured in Central Park, and the sun or moon where it stands. Changing the time or date stops it following; **New York now** goes back.
+The page opens on New York as it is now: the time, the weather last measured in Central Park (or at LaGuardia or Newark when that station has no recent reading), and the sun or moon where it stands. Changing the time or date stops it following; **New York now** goes back.
 
 ### Weather and visiting
 
@@ -145,7 +145,7 @@ Two published statements do not match the plans. The 60 ft setback above the fif
 - New York City 3D Building Model: http://maps.nyc.gov/download/3dmodel/DA_WISE_GML.zip
 - NYC Open Data: building footprints 5zhs-2jue, sidewalks 52n9-sdep, street centerlines inkn-q76z, trees uvpi-gqnh, borough boundaries gthc-hcne
 - Reported energy use: NYC Open Data, Local Law 84, datasets 5zyy-y8am and fvp3-gcb2, property 4398177
-- Hourly weather: ERA5 through Open-Meteo (CC BY 4.0). Forecast: Open-Meteo. Live weather and alerts: National Weather Service, station KNYC
+- Hourly weather: ERA5 through Open-Meteo (CC BY 4.0). Forecast: Open-Meteo. Live weather and alerts: National Weather Service, stations KNYC, KLGA and KEWR
 - Far skyline and shorelines: © OpenStreetMap contributors, US Census Bureau county boundaries, AWS Terrain Tiles
 - Aerial photo, spring 2018: NYS ITS Geospatial Services, https://orthos.its.ny.gov
 - Photographs: Library of Congress, Prints and Photographs Division; records linked in `source\photos\photos.json`
